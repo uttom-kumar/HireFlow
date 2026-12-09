@@ -17,6 +17,7 @@ router.post(
 router.get("/getme", checkAuth(...Object.values(Role)), UserController.getMe);
 router.patch(
   "/update-profile",
+  checkAuth(...Object.values(Role)),
   multerUpload.fields([
     {
       name: "avatar",
@@ -27,7 +28,6 @@ router.patch(
       maxCount: 1,
     },
   ]),
-  checkAuth(...Object.values(Role)),
   validateRequest(updateUserZodSchema),
   UserController.updateProfile
 );

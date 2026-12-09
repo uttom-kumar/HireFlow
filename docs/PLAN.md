@@ -115,7 +115,7 @@ Prottek module: `interface → model → validation → service → controller �
 - [☑️] Password reset one-time token
 - [☑️] Login ar OTP rate limit, OTP attempt limit
 - [☑️] Response theke password hash bad
-- [ ] Admin password `.env` e
+- [☑️] Admin password `.env` e
 - [ ] Upload er age auth check
 - [ ] Request body log bondho
 - [ ] Refresh token route, logout cookie fix
