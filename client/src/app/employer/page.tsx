@@ -1,17 +1,24 @@
 "use client";
 
+import type { FetchBaseQueryError } from "@reduxjs/toolkit/query";
+import { Briefcase, Building2, Plus } from "lucide-react";
 import Link from "next/link";
-import { FetchBaseQueryError } from "@reduxjs/toolkit/query";
-import { Building2 } from "lucide-react";
 import { DashboardOverview } from "@/components/shared/DashboardOverview";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useGetMyCompanyQuery } from "@/features/company/companyApi";
+import { useGetMyCompanyJobsQuery } from "@/features/jobs/jobApi";
 
 export default function EmployerDashboardPage() {
   const { data, isLoading, error } = useGetMyCompanyQuery();
   const statusCode = (error as FetchBaseQueryError | undefined)?.status;
   const company = data?.data;
+
+  const { data: publishedJobsRes, isLoading: isJobsLoading } =
+    useGetMyCompanyJobsQuery(
+      { page: 1, limit: 1, status: "PUBLISHED" },
+      { skip: isLoading || !company }
+    );
 
   const companyStatusValue = isLoading
     ? "Loading..."
@@ -24,6 +31,12 @@ export default function EmployerDashboardPage() {
   const companyStatusHelper = company
     ? `${company.name} (${company.slug})`
     : "Create your company profile for admin approval";
+
+  const activeJobsValue = !company
+    ? "0"
+    : isJobsLoading
+      ? "Loading..."
+      : String(publishedJobsRes?.meta?.total ?? 0);
 
   return (
     <div className="space-y-6">
@@ -38,8 +51,8 @@ export default function EmployerDashboardPage() {
           },
           {
             label: "Active Jobs",
-            value: "0",
-            helper: "Published job openings will appear here",
+            value: activeJobsValue,
+            helper: "Currently published job openings",
           },
           {
             label: "Applicants",
@@ -54,7 +67,7 @@ export default function EmployerDashboardPage() {
         }
         emptyDescription={
           company
-            ? "Manage your company profile or start creating jobs once your workspace is ready."
+            ? "Manage your company profile, create draft jobs, or publish openings once approved."
             : "Create your company profile first so an admin can verify it and unlock job publishing."
         }
       />
@@ -64,13 +77,37 @@ export default function EmployerDashboardPage() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-base">
               <Building2 className="size-4 text-primary" />
-              <span>Company Workspace</span>
+              <span>Quick Actions</span>
             </CardTitle>
           </CardHeader>
-          <CardContent>
-            <Button render={<Link href="/employer/company" />}>
+          <CardContent className="flex flex-wrap gap-3">
+            <Button
+              nativeButton={false}
+              render={<Link href="/employer/company" />}
+            >
               {company ? "Manage Company Profile" : "Create Company Profile"}
             </Button>
+
+            {company && (
+              <>
+                <Button
+                  variant="outline"
+                  nativeButton={false}
+                  render={<Link href="/employer/jobs" />}
+                >
+                  <Briefcase className="size-4" />
+                  <span>Manage My Jobs</span>
+                </Button>
+                <Button
+                  variant="outline"
+                  nativeButton={false}
+                  render={<Link href="/employer/jobs/new" />}
+                >
+                  <Plus className="size-4" />
+                  <span>Post New Job</span>
+                </Button>
+              </>
+            )}
           </CardContent>
         </Card>
       </div>

@@ -31,7 +31,7 @@ import { AuthAlert } from "@/features/auth/components/AuthAlert";
 import { ControlledInputField } from "@/features/auth/components/FormField";
 import { getApiErrorMessage } from "@/lib/apiClient";
 
-const subscribeNoop = () => () => {};
+const subscribeNoop = () => () => { };
 
 function ResetPasswordInner({
   initialEmail,
@@ -110,6 +110,7 @@ function ResetPasswordInner({
           type="password"
           placeholder="At least 8 characters"
           disabled={isLoading}
+          enablePasswordToggle
         />
 
         <ControlledInputField
@@ -119,6 +120,7 @@ function ResetPasswordInner({
           type="password"
           placeholder="Repeat new password"
           disabled={isLoading}
+          enablePasswordToggle
         />
 
         <Button
