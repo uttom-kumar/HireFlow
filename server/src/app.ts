@@ -1,3 +1,4 @@
+import "./app/interfaces";
 import express, { Request, Response } from "express";
 import cookieParser from "cookie-parser";
 import cors from "cors";
