@@ -17,7 +17,7 @@ const hashResetToken = (token: string): string =>
 const Login = async (payload: Partial<IUser>) => {
   const { email, password } = payload;
 
-  const isUserExist = await User.findOne({ email });
+  const isUserExist = await User.findOne({ email }).select("+password");
 
   if (!isUserExist) {
     throw new AppError(
@@ -75,7 +75,7 @@ const changePassword = async (
   newPassword: string,
   decodedToken: JwtPayload
 ) => {
-  const exitUser = await User.findById(decodedToken.userId);
+  const exitUser = await User.findById(decodedToken.userId).select("+password");
 
   if (!exitUser) {
     throw new AppError(httpStatus.NOT_FOUND, "User not found");
@@ -202,7 +202,7 @@ const passwordReset = async (
   newPassword: string,
   confirmPassword: string
 ) => {
-  const isExistUser = await User.findOne({ email });
+  const isExistUser = await User.findOne({ email }).select("+password");
 
   if (!isExistUser) {
     throw new AppError(

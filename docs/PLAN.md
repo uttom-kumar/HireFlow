@@ -112,9 +112,9 @@ Prottek module: `interface → model → validation → service → controller �
 ## 7. Roadmap (10-12 week)
 
 ### Phase 0: Foundation fix (week 1)
-- [ ] Password reset one-time token
-- [ ] Login ar OTP rate limit, OTP attempt limit
-- [ ] Response theke password hash bad
+- [☑️] Password reset one-time token
+- [☑️] Login ar OTP rate limit, OTP attempt limit
+- [☑️] Response theke password hash bad
 - [ ] Admin password `.env` e
 - [ ] Upload er age auth check
 - [ ] Request body log bondho

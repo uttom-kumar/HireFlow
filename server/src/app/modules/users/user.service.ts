@@ -16,11 +16,14 @@ const createUserService = async (payload: Record<string, string>) => {
     ...rest,
   });
 
-  return user;
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const { password: _password, ...userWithoutPassword } = user.toObject();
+
+  return userWithoutPassword;
 };
 
 const getMeService = async (userId: string) => {
-  const isExistUser = await User.findById(userId);
+  const isExistUser = await User.findById(userId).select("-password");
 
   if (!isExistUser) {
     throw new AppError(httpStatus.NOT_FOUND, "User does not exist");

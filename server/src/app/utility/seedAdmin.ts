@@ -1,3 +1,4 @@
+import { envVars } from "../config/env";
 import { AccountStatus, Role } from "../modules/users/user.interface";
 import { User } from "../modules/users/user.model";
 
@@ -10,11 +11,18 @@ export const seedAdmin = async () => {
       return;
     }
 
+    if (!envVars.SUPER_ADMIN_EMAIL || !envVars.SUPER_ADMIN_PASSWORD) {
+      console.warn(
+        "⚠️ SUPER_ADMIN_EMAIL or SUPER_ADMIN_PASSWORD is not set in .env; skipping admin seed"
+      );
+      return;
+    }
+
     const admin = await User.create({
       name: "Super Admin",
       username: "superadmin",
-      email: "admin@gmail.com",
-      password: "Admin@123",
+      email: envVars.SUPER_ADMIN_EMAIL.toLowerCase(),
+      password: envVars.SUPER_ADMIN_PASSWORD,
       role: Role.SUPER_ADMIN,
       phone: "01700000000",
       accountStatus: AccountStatus.ACTIVE,
