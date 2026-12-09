@@ -22,13 +22,11 @@ const ADMIN_NAV: DashboardNavItem[] = [
     label: "Companies",
     href: "/admin/companies",
     icon: <Building2 className="h-4 w-4" />,
-    badge: "Soon",
   },
   {
     label: "Users",
     href: "/admin/users",
     icon: <Users className="h-4 w-4" />,
-    badge: "Soon",
   },
   {
     label: "Jobs Moderation",

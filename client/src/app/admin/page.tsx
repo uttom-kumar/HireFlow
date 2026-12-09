@@ -1,29 +1,161 @@
-import { DashboardOverview } from "@/components/shared/DashboardOverview";
+"use client";
+
+import { AlertCircle, ArrowRight, Building2, Users } from "lucide-react";
+import Link from "next/link";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
+import {
+  useGetAdminCompaniesQuery,
+  useGetAdminUsersQuery,
+} from "@/features/admin/adminApi";
+import { getApiErrorMessage } from "@/lib/apiClient";
 
 export default function AdminDashboardPage() {
+  const {
+    data: pendingCompaniesRes,
+    isLoading: isCompaniesLoading,
+    isError: isCompaniesError,
+    error: companiesError,
+  } = useGetAdminCompaniesQuery({
+    page: 1,
+    limit: 1,
+    verifyStatus: "PENDING",
+  });
+
+  const {
+    data: usersRes,
+    isLoading: isUsersLoading,
+    isError: isUsersError,
+    error: usersError,
+  } = useGetAdminUsersQuery({
+    page: 1,
+    limit: 1,
+  });
+
+  const pendingCompaniesCount = pendingCompaniesRes?.meta?.total ?? 0;
+  const totalUsersCount = usersRes?.meta?.total ?? 0;
+
   return (
-    <DashboardOverview
-      heading="Welcome"
-      subtitle="Platform administration — verify companies, manage users, and moderate jobs"
-      stats={[
-        {
-          label: "Pending Companies",
-          value: "0",
-          helper: "Company verification queue coming in Phase 2",
-        },
-        {
-          label: "Platform Users",
-          value: "—",
-          helper: "User block/unblock controls coming in Phase 2",
-        },
-        {
-          label: "Jobs Moderation",
-          value: "0",
-          helper: "Flagged or pending jobs will appear here",
-        },
-      ]}
-      emptyTitle="Admin control center is active"
-      emptyDescription="Company approval, user moderation, and platform analytics will connect here as Phase 2+ endpoints are added."
-    />
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-bold tracking-tight text-foreground">
+          Admin Dashboard
+        </h1>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Platform administration — verify companies, manage users, and oversee
+          activity.
+        </p>
+      </div>
+
+      {(isCompaniesError || isUsersError) && (
+        <Alert variant="destructive">
+          <AlertCircle className="size-4" />
+          <AlertTitle>Some metrics could not be loaded</AlertTitle>
+          <AlertDescription>
+            {getApiErrorMessage(
+              companiesError ?? usersError,
+              "Unable to fetch admin overview statistics."
+            )}
+          </AlertDescription>
+        </Alert>
+      )}
+
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <Card>
+          <CardHeader className="pb-2">
+            <CardDescription>Pending Companies</CardDescription>
+            {isCompaniesLoading ? (
+              <Skeleton className="h-8 w-16" />
+            ) : (
+              <CardTitle className="text-3xl font-bold">
+                {pendingCompaniesCount}
+              </CardTitle>
+            )}
+          </CardHeader>
+          <CardContent className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+            <span>Awaiting verification review</span>
+            <Button
+              variant="link"
+              size="xs"
+              nativeButton={false}
+              render={<Link href="/admin/companies" />}
+            >
+              Review
+              <ArrowRight className="size-3" />
+            </Button>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="pb-2">
+            <CardDescription>Platform Users</CardDescription>
+            {isUsersLoading ? (
+              <Skeleton className="h-8 w-16" />
+            ) : (
+              <CardTitle className="text-3xl font-bold">
+                {totalUsersCount}
+              </CardTitle>
+            )}
+          </CardHeader>
+          <CardContent className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+            <span>Total registered accounts</span>
+            <Button
+              variant="link"
+              size="xs"
+              nativeButton={false}
+              render={<Link href="/admin/users" />}
+            >
+              Manage
+              <ArrowRight className="size-3" />
+            </Button>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="pb-2">
+            <CardDescription>Jobs Moderation</CardDescription>
+            <CardTitle className="text-3xl font-bold">—</CardTitle>
+          </CardHeader>
+          <CardContent className="text-xs text-muted-foreground">
+            Job moderation queue will connect in Phase 4
+          </CardContent>
+        </Card>
+      </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">Quick Actions</CardTitle>
+          <CardDescription>
+            Jump directly to company verification or platform user controls.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-wrap gap-3">
+          <Button
+            variant="default"
+            nativeButton={false}
+            render={<Link href="/admin/companies" />}
+          >
+            <Building2 className="size-4" />
+            Review Pending Companies
+          </Button>
+          <Button
+            variant="outline"
+            nativeButton={false}
+            render={<Link href="/admin/users" />}
+          >
+            <Users className="size-4" />
+            Manage Platform Users
+          </Button>
+        </CardContent>
+      </Card>
+    </div>
   );
 }

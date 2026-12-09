@@ -72,6 +72,8 @@ export function DashboardShell({
     try {
       await logout().unwrap();
       toast.success("Logged out successfully.");
+    } catch {
+      toast.error("Signed out locally.");
     } finally {
       router.replace("/login");
     }

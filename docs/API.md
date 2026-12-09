@@ -58,8 +58,36 @@ Status code: 200 OK, 201 Created, 400 Bad request/validation, 401 Login nei, 403
 | GET | `/admin/users` | SUPER_ADMIN | page, limit, role, search |
 | PATCH | `/admin/users/:id/status` | SUPER_ADMIN | accountStatus: ACTIVE / BLOCKED |
 
-## 5. Applications (Phase 3, pore details)
-`POST /jobs/:id/apply`, `GET /applications/me`, `GET /jobs/:id/applications`, `PATCH /applications/:id/stage`, `PATCH /applications/:id/withdraw`
+## 5. Candidate profile (Phase 3)
+| Method | Path | Access | Body | Note |
+|---|---|---|---|---|
+| GET | `/candidate/profile` | CANDIDATE | | nijer profile, na thakle khali |
+| PUT | `/candidate/profile` | CANDIDATE | headline, summary, skills[], experience[], education[], location, expectedSalary, links | upsert |
+| POST | `/candidate/resume` | CANDIDATE | file: resume (multipart) | PDF only, max 5MB, purono CV replace |
+| GET | `/candidate/resume` | CANDIDATE | | nijer CV er short-lived signed link |
+
+## 6. Applications (Phase 3)
+| Method | Path | Access | Body / Query | Note |
+|---|---|---|---|---|
+| POST | `/jobs/:id/apply` | CANDIDATE | coverLetter? | CV na thakle 400. PUBLISHED job, deadline age. Duplicate hole 409. CV snapshot save hoy |
+| GET | `/applications/me` | CANDIDATE | page, limit, stage | nijer application, sathe job + company |
+| PATCH | `/applications/:id/withdraw` | CANDIDATE (owner) | | shudhu HIRED/REJECTED na hole |
+| GET | `/jobs/:id/applications` | Company member | page, limit, stage | shudhu nijer company r job |
+| GET | `/applications/:id` | Candidate (owner) / company member | | details + history |
+| PATCH | `/applications/:id/stage` | Company member | stage, note? | allowed transition niche |
+| POST | `/applications/:id/notes` | Company member | text | candidate dekhbe na |
+| GET | `/applications/:id/resume` | Company member / owner candidate | | signed link, public na |
+| GET | `/saved-jobs` | CANDIDATE | page, limit | |
+| POST | `/saved-jobs/:jobId` | CANDIDATE | | duplicate hole 409 |
+| DELETE | `/saved-jobs/:jobId` | CANDIDATE | | |
+
+### Stage transition
+APPLIED -> SCREENING / REJECTED
+SCREENING -> INTERVIEW / REJECTED
+INTERVIEW -> OFFER / REJECTED
+OFFER -> HIRED / REJECTED
+HIRED, REJECTED, WITHDRAWN -> (shesh, bodlano jabe na)
+Je transition list e nei, 400. Prottek change `history` e `{stage, by, note, at}` hishebe jabe.
 
 ## Common rules
 - Validation Zod diye, error format uporer moto

@@ -3,6 +3,8 @@ import { checkAuth } from "../../middleware/checkAuth";
 import { optionalAuth } from "../../middleware/optionalAuth";
 import { validateRequest } from "../../middleware/validateRequest";
 import { Role } from "../users/user.interface";
+import { ApplicationController } from "../applications/application.controller";
+import { applyJobZodSchema } from "../applications/application.validation";
 import { JobController } from "./job.controller";
 import {
   createJobZodSchema,
@@ -44,5 +46,18 @@ router.patch(
 );
 
 router.delete("/:id", checkAuth(Role.EMPLOYER), JobController.deleteJob);
+
+router.post(
+  "/:id/apply",
+  checkAuth(Role.CANDIDATE),
+  validateRequest(applyJobZodSchema),
+  ApplicationController.applyToJob
+);
+
+router.get(
+  "/:id/applications",
+  checkAuth(Role.EMPLOYER),
+  ApplicationController.getJobApplications
+);
 
 export const jobRoutes = router;

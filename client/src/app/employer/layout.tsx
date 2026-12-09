@@ -22,7 +22,6 @@ const EMPLOYER_NAV: DashboardNavItem[] = [
     label: "Company Profile",
     href: "/employer/company",
     icon: <Building2 className="h-4 w-4" />,
-    badge: "Soon",
   },
   {
     label: "My Jobs",

@@ -128,11 +128,11 @@ Prottek module: `interface → model → validation → service → controller �
 
 ### Phase 2: Company o Job (week 3-4)
 - [☑️] Company, membership, admin verification
-- [ ] Job CRUD, search, filter, pagination
+- [☑️] Job CRUD, search, filter, pagination
 
 ### Phase 3: Application (week 5-6)
-- [ ] Candidate profile, CV upload
-- [ ] Apply, tracking, hiring pipeline
+- [☑️] Candidate profile, CV upload
+- [☑️] Apply, tracking, hiring pipeline
 
 ### Phase 4: Real-time (week 7-8)
 - [ ] Notification, email queue, chat, interview schedule

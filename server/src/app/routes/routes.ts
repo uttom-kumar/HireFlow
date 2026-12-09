@@ -4,6 +4,9 @@ import { authRouter } from "../modules/auth/auth.route";
 import { companyRoutes } from "../modules/companies/company.route";
 import { adminRoutes } from "../modules/admin/admin.route";
 import { jobRoutes } from "../modules/jobs/job.route";
+import { candidateRoutes } from "../modules/candidates/candidate.route";
+import { applicationRoutes } from "../modules/applications/application.route";
+import { savedJobRoutes } from "../modules/applications/savedJob.route";
 
 export const router = Router();
 
@@ -27,6 +30,18 @@ const moduleRoutes = [
   {
     path: "/jobs",
     route: jobRoutes,
+  },
+  {
+    path: "/candidate",
+    route: candidateRoutes,
+  },
+  {
+    path: "/applications",
+    route: applicationRoutes,
+  },
+  {
+    path: "/saved-jobs",
+    route: savedJobRoutes,
   },
 ];
 

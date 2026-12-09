@@ -94,4 +94,67 @@ export const uploadBufferToCloudinary = async (
   }
 };
 
+export const uploadPrivatePdfToCloudinary = async (
+  buffer: Buffer,
+  fileName: string,
+  folder = "hireflow/resumes"
+): Promise<UploadApiResponse> => {
+  return new Promise((resolve, reject) => {
+    const public_id = `${fileName}-${Date.now()}.pdf`;
+
+    cloudinary.uploader
+      .upload_stream(
+        {
+          resource_type: "raw",
+          type: "private",
+          folder,
+          public_id,
+        },
+        (error, result) => {
+          if (error || !result) {
+            return reject(
+              new AppError(
+                400,
+                `Error uploading PDF: ${error?.message ?? "Unknown error"}`
+              )
+            );
+          }
+          resolve(result);
+        }
+      )
+      .end(buffer);
+  });
+};
+
+export const deletePrivatePdfFromCloudinary = async (publicId: string) => {
+  try {
+    if (!publicId) return;
+    await cloudinary.uploader.destroy(publicId, {
+      resource_type: "raw",
+      type: "private",
+    });
+  } catch (error: any) {
+    console.log("Cloudinary private PDF deletion error:", error);
+  }
+};
+
+export const getSignedPrivatePdfUrl = (
+  publicId: string,
+  expiresInSeconds = 300
+) => {
+  const expiresAtUnix = Math.floor(Date.now() / 1000) + expiresInSeconds;
+  const url = cloudinary.utils.private_download_url(publicId, "", {
+    resource_type: "raw",
+    type: "private",
+    expires_at: expiresAtUnix,
+    attachment: false,
+  });
+
+  return {
+    url,
+    expiresIn: expiresInSeconds,
+    expiresAt: new Date(expiresAtUnix * 1000).toISOString(),
+  };
+};
+
 export const cloudinaryUpload = cloudinary;
