@@ -1,6 +1,9 @@
 import { Router } from "express";
 import { userRoutes } from "../modules/users/user.route";
 import { authRouter } from "../modules/auth/auth.route";
+import { companyRoutes } from "../modules/companies/company.route";
+import { adminRoutes } from "../modules/admin/admin.route";
+import { jobRoutes } from "../modules/jobs/job.route";
 
 export const router = Router();
 
@@ -12,7 +15,19 @@ const moduleRoutes = [
   {
     path: "/user",
     route: userRoutes,
-  },  
+  },
+  {
+    path: "/companies",
+    route: companyRoutes,
+  },
+  {
+    path: "/admin",
+    route: adminRoutes,
+  },
+  {
+    path: "/jobs",
+    route: jobRoutes,
+  },
 ];
 
 moduleRoutes.forEach((route) => {

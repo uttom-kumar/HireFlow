@@ -1,5 +1,7 @@
 import multer from "multer";
+import httpStatus from "http-status-codes";
 import { CloudinaryStorage } from "multer-storage-cloudinary";
+import AppError from "../errorHelpers/appError";
 import { cloudinaryUpload } from "./cloudinary.config";
 
 
@@ -53,6 +55,32 @@ export const multerUpload = multer({
       cb(null, true);
     } else {
       cb(new Error("Only image and video files are allowed."));
+    }
+  },
+});
+
+const IMAGE_MIME_TYPES = [
+  "image/jpeg",
+  "image/jpg",
+  "image/png",
+  "image/webp",
+];
+
+export const companyLogoUpload = multer({
+  storage,
+  limits: {
+    fileSize: 2 * 1024 * 1024,
+  },
+  fileFilter: (_req, file, cb) => {
+    if (IMAGE_MIME_TYPES.includes(file.mimetype)) {
+      cb(null, true);
+    } else {
+      cb(
+        new AppError(
+          httpStatus.BAD_REQUEST,
+          "Only JPEG, JPG, PNG, and WEBP image files are allowed."
+        )
+      );
     }
   },
 });

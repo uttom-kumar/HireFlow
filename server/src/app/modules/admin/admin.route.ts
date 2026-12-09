@@ -1,0 +1,39 @@
+import express from "express";
+import { checkAuth } from "../../middleware/checkAuth";
+import { validateRequest } from "../../middleware/validateRequest";
+import { Role } from "../users/user.interface";
+import { AdminController } from "./admin.controller";
+import {
+  updateUserStatusZodSchema,
+  verifyCompanyZodSchema,
+} from "./admin.validation";
+
+const router = express.Router();
+
+router.get(
+  "/companies",
+  checkAuth(Role.SUPER_ADMIN),
+  AdminController.getAdminCompanies
+);
+
+router.patch(
+  "/companies/:id/verify",
+  checkAuth(Role.SUPER_ADMIN),
+  validateRequest(verifyCompanyZodSchema),
+  AdminController.verifyCompany
+);
+
+router.get(
+  "/users",
+  checkAuth(Role.SUPER_ADMIN),
+  AdminController.getAdminUsers
+);
+
+router.patch(
+  "/users/:id/status",
+  checkAuth(Role.SUPER_ADMIN),
+  validateRequest(updateUserStatusZodSchema),
+  AdminController.updateUserStatus
+);
+
+export const adminRoutes = router;

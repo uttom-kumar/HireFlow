@@ -14,10 +14,15 @@ export const checkAuth = (...authRoles: string[]) => async (req: Request, res: R
         const accessToken = req.headers.authorization || req.cookies.accessToken
 
         if (!accessToken) {
-            throw new AppError(httpStatus.NOT_FOUND, "Token not received.")
+            throw new AppError(httpStatus.UNAUTHORIZED, "Token not received.")
         }
 
-        const verifiedToken = verifyToken(accessToken, envVars.JWT_ACCESS_SECRET) as JwtPayload;
+        let verifiedToken: JwtPayload;
+        try {
+            verifiedToken = verifyToken(accessToken, envVars.JWT_ACCESS_SECRET) as JwtPayload;
+        } catch {
+            throw new AppError(httpStatus.UNAUTHORIZED, "Invalid or expired token.")
+        }
 
         const isUserExist = await User.findOne({ email: verifiedToken.email })
 
@@ -33,10 +38,12 @@ export const checkAuth = (...authRoles: string[]) => async (req: Request, res: R
             throw new AppError(httpStatus.BAD_REQUEST, "User is deleted")
         }
 
-        // console.log("Verified token ", verifiedToken);
+        if (isUserExist.isBanned) {
+            throw new AppError(httpStatus.FORBIDDEN, "Your account has been banned!")
+        }
 
         if (!authRoles.includes(verifiedToken.role)) {
-            throw new AppError(httpStatus.UNAUTHORIZED, "You are not permitted to access this route")
+            throw new AppError(httpStatus.FORBIDDEN, "You are not permitted to access this route")
         }
 
         req.user = verifiedToken;
@@ -44,7 +51,6 @@ export const checkAuth = (...authRoles: string[]) => async (req: Request, res: R
         next()
 
     } catch (error) {
-        console.log(error);
         next(error)
     }
 }

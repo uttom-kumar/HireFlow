@@ -122,12 +122,12 @@ Prottek module: `interface → model → validation → service → controller �
 - [☑️] Email sob jaygay lowercase
 
 ### Phase 1: Auth UI (week 2)
-- [ ] Redux ar API client setup
-- [ ] Register, login, OTP, reset page
-- [ ] Protected route, role onujayi dashboard
+- [☑️] Redux ar API client setup
+- [☑️] Register, login, OTP, reset page
+- [☑️] Protected route, role onujayi dashboard
 
 ### Phase 2: Company o Job (week 3-4)
-- [ ] Company, membership, admin verification
+- [☑️] Company, membership, admin verification
 - [ ] Job CRUD, search, filter, pagination
 
 ### Phase 3: Application (week 5-6)

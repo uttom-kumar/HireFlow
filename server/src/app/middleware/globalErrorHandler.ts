@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { NextFunction, Request, Response } from "express";
+import multer from "multer";
 import { envVars } from "../config/env";
 import AppError from "../errorHelpers/appError";
 import { TErrorSources } from "../interfaces/error.types";
@@ -46,6 +47,13 @@ export const globalErrorHandler = async(err: any, req: Request, res: Response, n
         statusCode = simplifiedError.statusCode;
         message = simplifiedError.message;
         errorSources = simplifiedError.errorSources as TErrorSources[];
+    }
+    else if (err instanceof multer.MulterError) {
+        statusCode = 400;
+        message =
+            err.code === "LIMIT_FILE_SIZE"
+                ? "File size exceeds the allowed limit."
+                : err.message;
     }
     else if (err instanceof AppError) {
         statusCode = err.statusCode;
