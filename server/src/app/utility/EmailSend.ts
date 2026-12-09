@@ -12,8 +12,8 @@ export const EmailSend = async (
   let transport = nodemailer.createTransport({
     service: "gmail",
     host: EMAIL_HOST,
-    port: EMAIL_PORT,
-    secure: EMAIL_SECURITY,
+    port: Number(EMAIL_PORT),
+    secure: EMAIL_SECURITY === "true",
     auth: {
       user: EMAIL_USER,
       pass: EMAIL_PASS,

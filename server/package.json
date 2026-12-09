@@ -4,12 +4,11 @@
   "description": "",
   "license": "ISC",
   "author": "uttom kumar",
-  "type": "module",
-  "main": "server.ts",
+  "main": "dist/server.js",
   "scripts": {
     "dev": "tsx watch src/server.ts",
-    "build": "node dist/server.js",
-    "start": "node init && node dist/server.js",
+    "build": "tsc",
+    "start": "node dist/server.js",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "dependencies": {
@@ -37,10 +36,10 @@
     "@types/express": "^5.0.6",
     "@types/jsonwebtoken": "^9.0.10",
     "@types/multer": "^2.2.0",
-    "@types/node": "^26.1.2",
+    "@types/node": "^26.6.11",
     "@types/nodemailer": "^8.0.1",
     "prettier": "^3.9.6",
-    "tsx": "^4.23.9",
+    "tsx": "^4.23.15",
     "typescript": "^7.0.2"
   }
 }
