@@ -1,4 +1,5 @@
-import { ApiMeta } from "./api.types";
+import type { ApiMeta } from "./api.types";
+import type { IJob } from "./job.types";
 
 export type VerifyStatus = "PENDING" | "APPROVED" | "REJECTED";
 
@@ -16,6 +17,7 @@ export interface ICompany {
   verifyStatus: VerifyStatus;
   rejectReason?: string;
   openJobCount?: number;
+  openJobs?: IJob[];
   createdAt?: string;
   updatedAt?: string;
 }

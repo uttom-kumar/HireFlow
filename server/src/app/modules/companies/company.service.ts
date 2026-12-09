@@ -177,25 +177,57 @@ const getCompanyBySlug = async (slug: string) => {
   const company = await Company.findOne({
     slug: normalizedSlug,
     verifyStatus: VerifyStatus.APPROVED,
-  }).lean();
+  })
+    .select("-ownerId -rejectReason")
+    .lean();
 
   if (!company) {
     throw new AppError(httpStatus.NOT_FOUND, "Company not found.");
   }
 
   let openJobCount = 0;
+  let openJobs: Array<Record<string, unknown>> = [];
+
   const JobModel = mongoose.models.Job;
   if (JobModel) {
-    openJobCount = await JobModel.countDocuments({
+    const openJobFilter = {
       companyId: company._id,
       status: "PUBLISHED",
       deadline: { $gt: new Date() },
+    };
+
+    const [count, rawJobs] = await Promise.all([
+      JobModel.countDocuments(openJobFilter),
+      JobModel.find(openJobFilter)
+        .select("-createdBy")
+        .populate("companyId", "name slug logo location industry")
+        .sort({ createdAt: -1 })
+        .limit(20)
+        .lean(),
+    ]);
+
+    openJobCount = count;
+    openJobs = rawJobs.map((job) => {
+      const salary = job.salary as
+        | { min?: number; max?: number; currency?: string; hidden?: boolean }
+        | undefined;
+      if (!salary?.hidden) {
+        return job as Record<string, unknown>;
+      }
+      return {
+        ...(job as Record<string, unknown>),
+        salary: {
+          currency: salary.currency ?? "BDT",
+          hidden: true,
+        },
+      };
     });
   }
 
   return {
     ...company,
     openJobCount,
+    openJobs,
   };
 };
 

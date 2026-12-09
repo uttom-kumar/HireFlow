@@ -35,7 +35,7 @@ Status code: 200 OK, 201 Created, 400 Bad request/validation, 401 Login nei, 403
 | POST | `/companies` | EMPLOYER | name, website?, industry?, size?, location?, about?; logo (file) | ekjon employer ekta company. Creator = OWNER, verifyStatus = PENDING |
 | GET | `/companies/me` | EMPLOYER | | nijer company + verifyStatus |
 | PATCH | `/companies/:id` | OWNER | same fields | onno company hole 403 |
-| GET | `/companies/:slug` | Public | | shudhu APPROVED company, sathe open job count |
+| GET | `/companies/:slug` | Public | | shudhu APPROVED company, sathe `openJobCount` o `openJobs` (max 20, newest, PUBLISHED + deadline future, salary sanitized; private field chara) |
 | GET | `/companies` | Public | page, limit, search | shudhu APPROVED |
 | POST | `/companies/:id/members` | OWNER | email, role=RECRUITER | Phase 4 e |
 
