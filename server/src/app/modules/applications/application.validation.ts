@@ -5,7 +5,7 @@ export const applyJobZodSchema = z.object({
   coverLetter: z
     .string({ message: "Cover letter must be a string." })
     .trim()
-    .max(3000, { message: "Cover letter cannot exceed 3000 characters." })
+    .max(1000, { message: "Cover letter cannot exceed 1000 characters." })
     .optional(),
 });
 

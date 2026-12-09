@@ -320,7 +320,16 @@ const getApplicationById = async (applicationId: string, userId: string) => {
     );
   }
 
-  return application;
+  const candidateProfile = await CandidateProfile.findOne({
+    userId: candidateObj._id,
+  })
+    .select("-resumePublicId -resumeUrl")
+    .lean();
+
+  return {
+    ...application,
+    candidateProfile: candidateProfile ?? null,
+  };
 };
 
 const updateApplicationStage = async (

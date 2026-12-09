@@ -13,6 +13,7 @@ import {
   Pencil,
   Plus,
   Trash2,
+  Users,
   XCircle,
 } from "lucide-react";
 import Link from "next/link";
@@ -447,6 +448,20 @@ export default function EmployerJobsPage() {
                               variant="outline"
                               nativeButton={false}
                               render={
+                                <Link
+                                  href={`/employer/jobs/${job._id}/applicants`}
+                                />
+                              }
+                            >
+                              <Users className="size-3.5" />
+                              Applicants
+                            </Button>
+
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              nativeButton={false}
+                              render={
                                 <Link href={`/employer/jobs/${job._id}/edit`} />
                               }
                             >
@@ -551,6 +566,20 @@ export default function EmployerJobsPage() {
                     )}
 
                     <div className="flex flex-wrap gap-2 pt-1">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        nativeButton={false}
+                        render={
+                          <Link
+                            href={`/employer/jobs/${job._id}/applicants`}
+                          />
+                        }
+                      >
+                        <Users className="size-3.5" />
+                        Applicants
+                      </Button>
+
                       <Button
                         size="sm"
                         variant="outline"

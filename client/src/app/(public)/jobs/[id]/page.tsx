@@ -7,6 +7,7 @@ import {
   Briefcase,
   Building2,
   Calendar,
+  CheckCircle2,
   Eye,
   MapPin,
   RefreshCw,
@@ -16,7 +17,6 @@ import {
 import Link from "next/link";
 import { notFound, useParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import { toast } from "sonner";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -29,6 +29,7 @@ import {
 } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ApplyJobDialog } from "@/features/applications/components/ApplyJobDialog";
 import {
   formatJobDate,
   formatJobSalary,
@@ -49,6 +50,8 @@ export default function PublicJobDetailsPage() {
   );
 
   const [nowMs, setNowMs] = useState<number | null>(null);
+  const [applyDialogOpen, setApplyDialogOpen] = useState(false);
+  const [appliedInSession, setAppliedInSession] = useState(false);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -209,16 +212,25 @@ export default function PublicJobDetailsPage() {
                   Sign in to Apply
                 </Button>
               ) : user.role === "CANDIDATE" ? (
-                <Button
-                  size="lg"
-                  onClick={() =>
-                    toast.info(
-                      "Job application submission will be connected in Phase 3B."
-                    )
-                  }
-                >
-                  Apply Now
-                </Button>
+                job.hasApplied || appliedInSession ? (
+                  job.applicationStage === "WITHDRAWN" ? (
+                    <Button size="lg" variant="secondary" disabled>
+                      Withdrawn
+                    </Button>
+                  ) : (
+                    <Button size="lg" variant="secondary" disabled>
+                      <CheckCircle2 className="size-4" />
+                      Applied
+                    </Button>
+                  )
+                ) : (
+                  <Button
+                    size="lg"
+                    onClick={() => setApplyDialogOpen(true)}
+                  >
+                    Apply Now
+                  </Button>
+                )
               ) : (
                 <p className="rounded-lg border border-border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
                   Only candidate accounts can apply to jobs.
@@ -362,6 +374,15 @@ export default function PublicJobDetailsPage() {
           )}
         </CardContent>
       </Card>
+
+      <ApplyJobDialog
+        open={applyDialogOpen}
+        onOpenChange={setApplyDialogOpen}
+        jobId={job._id}
+        jobTitle={job.title}
+        companyName={company?.name}
+        onApplied={() => setAppliedInSession(true)}
+      />
     </div>
   );
 }

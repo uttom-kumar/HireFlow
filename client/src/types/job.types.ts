@@ -1,4 +1,5 @@
 import type { ApiResponse } from "@/types/api.types";
+import type { ApplicationStage } from "@/types/application.types";
 import type { VerifyStatus } from "@/types/company.types";
 
 export type JobType = "FULL_TIME" | "PART_TIME" | "CONTRACT" | "INTERNSHIP";
@@ -38,6 +39,8 @@ export interface IJob {
   status: JobStatus;
   deadline: string;
   viewCount: number;
+  hasApplied?: boolean;
+  applicationStage?: ApplicationStage;
   createdAt?: string;
   updatedAt?: string;
 }

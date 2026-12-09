@@ -44,7 +44,7 @@ Status code: 200 OK, 201 Created, 400 Bad request/validation, 401 Login nei, 403
 |---|---|---|---|---|
 | POST | `/jobs` | EMPLOYER (member) | title, description, skills[], type, workMode, location, salary {min,max,currency,hidden}, experienceLevel, openings, deadline | status = DRAFT |
 | GET | `/jobs` | Public | page, limit, search, type, workMode, location, skills, salaryMin, sort (newest / salary) | shudhu PUBLISHED, deadline pass hoyni |
-| GET | `/jobs/:id` | Public | | PUBLISHED hole viewCount +1. DRAFT shudhu nijer company dekhbe |
+| GET | `/jobs/:id` | Public | | PUBLISHED hole viewCount +1. DRAFT shudhu nijer company dekhbe. Token thakle `hasApplied` (boolean, WITHDRAWN soho) o `applicationStage` dey; na thakle normal response |
 | PATCH | `/jobs/:id` | Company member | job fields | |
 | PATCH | `/jobs/:id/status` | Company member | status: PUBLISHED / CLOSED | PUBLISHED shudhu APPROVED company te |
 | DELETE | `/jobs/:id` | OWNER | | shudhu DRAFT, application thakle 409 |
@@ -69,11 +69,11 @@ Status code: 200 OK, 201 Created, 400 Bad request/validation, 401 Login nei, 403
 ## 6. Applications (Phase 3)
 | Method | Path | Access | Body / Query | Note |
 |---|---|---|---|---|
-| POST | `/jobs/:id/apply` | CANDIDATE | coverLetter? | CV na thakle 400. PUBLISHED job, deadline age. Duplicate hole 409. CV snapshot save hoy |
+| POST | `/jobs/:id/apply` | CANDIDATE | coverLetter? (max 1000) | CV na thakle 400. PUBLISHED job, deadline age. Duplicate hole 409. CV snapshot save hoy |
 | GET | `/applications/me` | CANDIDATE | page, limit, stage | nijer application, sathe job + company |
 | PATCH | `/applications/:id/withdraw` | CANDIDATE (owner) | | shudhu HIRED/REJECTED na hole |
 | GET | `/jobs/:id/applications` | Company member | page, limit, stage | shudhu nijer company r job |
-| GET | `/applications/:id` | Candidate (owner) / company member | | details + history |
+| GET | `/applications/:id` | Candidate (owner) / company member | | details + history (+ company member hole `notes` o `candidateProfile`, CV private) |
 | PATCH | `/applications/:id/stage` | Company member | stage, note? | allowed transition niche |
 | POST | `/applications/:id/notes` | Company member | text | candidate dekhbe na |
 | GET | `/applications/:id/resume` | Company member / owner candidate | | signed link, public na |

@@ -233,30 +233,70 @@ const getJobById = async (jobId: string, userId?: string) => {
       )
     : false;
 
+  const getApplicationContext = async (): Promise<{
+    hasApplied: boolean;
+    applicationStage?: string;
+  } | null> => {
+    if (!userId) return null;
+
+    const ApplicationModel = mongoose.models.Application;
+    if (!ApplicationModel) {
+      return { hasApplied: false };
+    }
+
+    const existingApplication = (await ApplicationModel.findOne({
+      jobId: job._id,
+      candidateId: userId,
+    })
+      .select("stage")
+      .lean()) as { stage?: string } | null;
+
+    if (!existingApplication) {
+      return { hasApplied: false };
+    }
+
+    return {
+      hasApplied: true,
+      ...(existingApplication.stage
+        ? { applicationStage: existingApplication.stage }
+        : {}),
+    };
+  };
+
   if (job.status === JobStatus.DRAFT) {
     if (!isCompanyMember) {
       throw new AppError(httpStatus.NOT_FOUND, "Job not found.");
     }
-    return job;
+    const appContext = await getApplicationContext();
+    return appContext ? { ...job, ...appContext } : job;
   }
 
   if (job.status === JobStatus.PUBLISHED) {
-    const updatedJob = await Job.findByIdAndUpdate(
-      jobId,
-      { $inc: { viewCount: 1 } },
-      { new: true }
-    )
-      .populate("companyId", "name slug logo location industry verifyStatus")
-      .lean();
+    const [updatedJob, appContext] = await Promise.all([
+      Job.findByIdAndUpdate(
+        jobId,
+        { $inc: { viewCount: 1 } },
+        { new: true }
+      )
+        .populate("companyId", "name slug logo location industry verifyStatus")
+        .lean(),
+      getApplicationContext(),
+    ]);
 
     if (!updatedJob) {
       throw new AppError(httpStatus.NOT_FOUND, "Job not found.");
     }
 
-    return isCompanyMember ? updatedJob : sanitizePublicJob(updatedJob);
+    const safeJob = isCompanyMember ? updatedJob : sanitizePublicJob(updatedJob);
+    return appContext ? { ...safeJob, ...appContext } : safeJob;
   }
 
-  return isCompanyMember ? job : sanitizePublicJob(job);
+  const [safeJob, appContext] = await Promise.all([
+    Promise.resolve(isCompanyMember ? job : sanitizePublicJob(job)),
+    getApplicationContext(),
+  ]);
+
+  return appContext ? { ...safeJob, ...appContext } : safeJob;
 };
 
 const updateJob = async (

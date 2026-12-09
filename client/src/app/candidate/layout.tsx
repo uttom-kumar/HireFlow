@@ -23,19 +23,16 @@ const CANDIDATE_NAV: DashboardNavItem[] = [
     label: "Browse Jobs",
     href: "/jobs",
     icon: <Briefcase className="h-4 w-4" />,
-    badge: "Soon",
   },
   {
     label: "Profile & CV",
     href: "/candidate/profile",
     icon: <UserCircle className="h-4 w-4" />,
-    badge: "Soon",
   },
   {
     label: "My Applications",
     href: "/candidate/applications",
     icon: <FileText className="h-4 w-4" />,
-    badge: "Soon",
   },
   {
     label: "Saved Jobs",
