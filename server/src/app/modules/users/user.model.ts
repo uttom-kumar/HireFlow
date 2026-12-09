@@ -1,0 +1,74 @@
+import { model, Schema } from "mongoose";
+import { AccountStatus, IUser, Role } from "./user.interface";
+import bcrypt from "bcryptjs";
+import { NextFunction } from "express";
+
+const userSchema = new Schema<IUser>(
+  {
+    name: { type: String, required: true },
+    slug: {
+      type: String,
+      unique: true,
+      index: true,
+    },
+    username: { type: String, required: true, unique: true },
+    email: { type: String, required: true, unique: true },
+    password: { type: String, required: true },
+    phone: { type: String },
+
+    avatar: { type: String, default: "" },
+    coverImage: { type: String, default: "" },
+
+    bio: { type: String, default: "" },
+
+    role: {
+      type: String,
+      enum: Object.values(Role),
+      default: Role.USER,
+    },
+
+    isEmailVerified: { type: Boolean, default: false },
+    isBanned: { type: Boolean, default: false },
+
+    isDeleted: { type: Boolean, default: false },
+    accountStatus: {
+      type: String,
+      enum: Object.values(AccountStatus),
+      default: AccountStatus.ACTIVE,
+    },
+    lastLoginAt: { type: Date, default: null },
+  },
+  {
+    timestamps: true,
+    versionKey: false,
+  }
+);
+
+// Hash password before save
+userSchema.pre("save", async function () {
+  if (!this.isModified("password")) {
+    return;
+  }
+
+  this.password = await bcrypt.hash(this.password, 10);
+});
+
+// Check password
+userSchema.methods.isPasswordCorrect = async function (
+  password: string
+): Promise<boolean> {
+  return await bcrypt.compare(password, this.password);
+};
+
+userSchema.pre("save", function () {
+  if (this.isModified("name") || !this.slug) {
+    this.slug = this.name
+      .toLowerCase()
+      .trim()
+      .replace(/[^a-z0-9\s-]/g, "")
+      .replace(/\s+/g, "-")
+      .replace(/-+/g, "-");
+  }
+});
+
+export const User = model<IUser>("User", userSchema);
