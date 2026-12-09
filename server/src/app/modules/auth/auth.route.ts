@@ -8,12 +8,24 @@ import {
   otpSendLimiter,
   otpVerifyLimiter,
 } from "../../middleware/rateLimiter";
-import { changePasswordZodSchema, otpVerifiedZodSchema, PasswordChangeZodSchema, sendOtpZodSchema } from "./auth.validation";
+import {
+  changePasswordZodSchema,
+  loginZodSchema,
+  otpVerifiedZodSchema,
+  PasswordChangeZodSchema,
+  sendOtpZodSchema,
+} from "./auth.validation";
 
 const router = express.Router();
 
-router.post("/login", loginLimiter, AuthController.Login);
+router.post(
+  "/login",
+  loginLimiter,
+  validateRequest(loginZodSchema),
+  AuthController.Login
+);
 router.post("/logout", AuthController.Logout);
+router.post("/refresh-token", AuthController.refreshToken);
 
 router.post(
   "/change-password",

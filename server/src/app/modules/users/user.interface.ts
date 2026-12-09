@@ -1,9 +1,9 @@
 import { Types } from "mongoose";
 
 export enum Role {
+  CANDIDATE = "CANDIDATE",
+  EMPLOYER = "EMPLOYER",
   SUPER_ADMIN = "SUPER_ADMIN",
-  ADMIN = "ADMIN",
-  USER = "USER",
 }
 
 export enum AccountStatus {

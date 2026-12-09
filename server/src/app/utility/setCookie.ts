@@ -1,27 +1,43 @@
-import { Response } from "express";
+import { CookieOptions, Response } from "express";
+import { envVars } from "../config/env";
 
 export interface AuthToken {
-    accessToken?: string,
-    refreshToken?: string
+  accessToken?: string;
+  refreshToken?: string;
 }
+
+const getAuthCookieOptions = (): CookieOptions => {
+  const isProduction = envVars.NODE_ENV === "production";
+
+  return {
+    httpOnly: true,
+    secure: isProduction,
+    sameSite: isProduction ? "none" : "lax",
+    path: "/",
+  };
+};
 
 export const setAuthCookie = (res: Response, tokenInfo: AuthToken) => {
-    if (tokenInfo.accessToken) {
-        res.cookie("accessToken", tokenInfo.accessToken, {
-            httpOnly: true,
-            secure: true,
-            sameSite: "none",
-            maxAge: 1000 * 60 * 60 * 24
-        })
-    }
+  const cookieOptions = getAuthCookieOptions();
 
-    if (tokenInfo.refreshToken) {
-        res.cookie("refreshToken", tokenInfo.refreshToken, {
-            httpOnly: true,
-            secure: true,
-            sameSite: "none",
-            maxAge: 1000 * 60 * 60 * 24 * 7
+  if (tokenInfo.accessToken) {
+    res.cookie("accessToken", tokenInfo.accessToken, {
+      ...cookieOptions,
+      maxAge: 1000 * 60 * 60 * 24,
+    });
+  }
 
-        })
-    }
-}
+  if (tokenInfo.refreshToken) {
+    res.cookie("refreshToken", tokenInfo.refreshToken, {
+      ...cookieOptions,
+      maxAge: 1000 * 60 * 60 * 24 * 7,
+    });
+  }
+};
+
+export const clearAuthCookie = (res: Response) => {
+  const cookieOptions = getAuthCookieOptions();
+
+  res.clearCookie("accessToken", cookieOptions);
+  res.clearCookie("refreshToken", cookieOptions);
+};

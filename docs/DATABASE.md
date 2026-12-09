@@ -1,0 +1,106 @@
+# HireFlow: Database Design (MongoDB / Mongoose)
+
+Sob collection e `timestamps: true, versionKey: false`. Email sobsomoy lowercase.
+
+## Role update (age korte hobe)
+Ekhon `Role` enum e `USER`, `SUPER_ADMIN` ache. Bodle koro: `CANDIDATE`, `EMPLOYER`, `SUPER_ADMIN`.
+Register e `SUPER_ADMIN` choose kora jabe na.
+
+## 1. users (existing)
+name, slug, username (unique), email (unique), password (hash, select:false), phone, avatar, coverImage, bio,
+role, isEmailVerified, isBanned, isDeleted, accountStatus (ACTIVE | INACTIVE | BLOCKED), lastLoginAt
+
+## 2. otps (existing)
+email, otp, isVerified, resetTokenHash, attempts (number, default 0), expAt (TTL index)
+
+## 3. candidateProfiles
+| Field | Type | Note |
+|---|---|---|
+| userId | ObjectId -> users | unique |
+| headline | String | |
+| summary | String | max 1000 |
+| skills | [String] | lowercase |
+| experience | [{ company, title, from, to, current, description }] | |
+| education | [{ institute, degree, from, to }] | |
+| resumeUrl, resumePublicId | String | private access |
+| location, expectedSalary | String, Number | |
+| links | { github, linkedin, portfolio } | |
+
+## 4. companies
+| Field | Type | Note |
+|---|---|---|
+| name | String | required |
+| slug | String | unique |
+| logo, website, industry, size, location, about | String | |
+| ownerId | ObjectId -> users | |
+| verifyStatus | PENDING / APPROVED / REJECTED | default PENDING |
+| rejectReason | String | |
+
+## 5. memberships
+companyId, userId, role (OWNER | RECRUITER), status (INVITED | ACTIVE).
+Unique index: companyId + userId.
+
+## 6. jobs
+| Field | Type | Note |
+|---|---|---|
+| companyId | ObjectId -> companies | |
+| createdBy | ObjectId -> users | |
+| title, description | String | |
+| skills | [String] | |
+| type | FULL_TIME / PART_TIME / CONTRACT / INTERNSHIP | |
+| workMode | ONSITE / REMOTE / HYBRID | |
+| location | String | |
+| salary | { min, max, currency, hidden } | |
+| experienceLevel | String | |
+| openings | Number | |
+| status | DRAFT / PUBLISHED / CLOSED | |
+| deadline | Date | |
+| viewCount | Number | |
+
+Index: status + createdAt, text index (title, description, skills), companyId.
+
+## 7. applications
+| Field | Type | Note |
+|---|---|---|
+| jobId | ObjectId -> jobs | |
+| candidateId | ObjectId -> users | |
+| companyId | ObjectId -> companies | query er sujog |
+| resumeUrl | String | apply er somoyer CV snapshot |
+| coverLetter | String | |
+| stage | APPLIED / SCREENING / INTERVIEW / OFFER / HIRED / REJECTED / WITHDRAWN | |
+| history | [{ stage, by, note, at }] | |
+| notes | [{ by, text, at }] | shudhu recruiter dekhbe |
+| matchScore | Number | P3 |
+
+Unique index: jobId + candidateId (ek job e ekbar apply).
+
+## 8. savedJobs
+userId, jobId. Unique: userId + jobId.
+
+## 9. interviews
+applicationId, scheduledAt, mode (ONLINE / ONSITE), link, location, status (SCHEDULED / DONE / CANCELLED), note.
+
+## 10. messages
+applicationId, senderId, text, readAt. Index: applicationId + createdAt.
+
+## 11. notifications
+userId, type, title, text, link, isRead. Index: userId + createdAt.
+
+## 12. subscriptions
+companyId, plan (FREE / PRO), status, jobLimit, expiresAt, providerRef.
+
+## 13. auditLogs (P2)
+actorId, action, targetType, targetId, meta, at.
+
+## Relations
+users 1-1 candidateProfiles; users 1-n memberships n-1 companies;
+companies 1-n jobs; jobs 1-n applications n-1 users (candidate);
+applications 1-n interviews, messages.
+
+## Business rules
+1. Apply shudhu PUBLISHED job e, deadline er age, CANDIDATE role e.
+2. Job publish shudhu APPROVED company te.
+3. Recruiter shudhu nijer company r job/application dekhbe (companyId check).
+4. Stage change history te save hobe.
+5. Candidate shudhu nijer application dekhbe.
+6. CV link public na.

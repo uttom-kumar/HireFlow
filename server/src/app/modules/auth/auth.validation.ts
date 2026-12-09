@@ -1,5 +1,16 @@
 import { z } from "zod";
 
+export const loginZodSchema = z.object({
+  email: z
+    .string({ message: "Email must be a string" })
+    .trim()
+    .email({ message: "Invalid email address" })
+    .toLowerCase(),
+  password: z
+    .string({ message: "Password must be string" })
+    .min(1, { message: "Password is required" }),
+});
+
 export const changePasswordZodSchema = z.object({
   oldPassword: z.string({ message: "Password must be string" }),
   // .min(8, { message: "Password must be at least 8 characters long." }),
@@ -11,6 +22,7 @@ export const changePasswordZodSchema = z.object({
 export const sendOtpZodSchema = z.object({
   email: z
     .string({ message: "Email must be a string" })
+    .trim()
     .email({ message: "Invalid email address" })
     .toLowerCase(),
 });
@@ -18,6 +30,7 @@ export const sendOtpZodSchema = z.object({
 export const otpVerifiedZodSchema = z.object({
   email: z
     .string({ message: "Email must be a string" })
+    .trim()
     .email({ message: "Invalid email address" })
     .toLowerCase(),
 
@@ -32,6 +45,7 @@ export const otpVerifiedZodSchema = z.object({
 export const PasswordChangeZodSchema = z.object({
   email: z
     .string({ message: "Email must be a string" })
+    .trim()
     .email({ message: "Invalid email address" })
     .toLowerCase(),
   resetToken: z

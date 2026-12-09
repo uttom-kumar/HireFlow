@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { AccountStatus, Role } from "./user.interface";
+import { Role } from "./user.interface";
 
 /**
  * Create User Validation Schema
@@ -18,9 +18,11 @@ export const createUserZodSchema = z.object({
     }),
   email: z
     .string({ message: "Email must be string" })
+    .trim()
     .email({ message: "Invalid email address format." })
     .min(5, { message: "Email must be at least 5 characters long." })
-    .max(100, { message: "Email cannot exceed 100 characters." }),
+    .max(100, { message: "Email cannot exceed 100 characters." })
+    .toLowerCase(),
   password: z
     .string({ message: "Password must be string" })
     .min(8, { message: "Password must be at least 8 characters long." }),
@@ -31,6 +33,11 @@ export const createUserZodSchema = z.object({
         "Phone number must be valid for Bangladesh. Format: +8801XXXXXXXXX or 01XXXXXXXXX",
     })
     .optional(),
+  role: z
+    .enum([Role.CANDIDATE, Role.EMPLOYER], {
+      message: "Role must be either CANDIDATE or EMPLOYER",
+    })
+    .default(Role.CANDIDATE),
 });
 
 /**
@@ -73,5 +80,12 @@ export const updateUserZodSchema = z.object({
   bio: z
     .string({ message: "Bio must be string" })
     .max(500, { message: "Bio cannot exceed 500 characters." })
-    .optional(),  
+    .optional(),
+  password: z.unknown().optional(),
+  role: z.unknown().optional(),
+  isBanned: z.unknown().optional(),
+  isDeleted: z.unknown().optional(),
+  accountStatus: z.unknown().optional(),
+  isEmailVerified: z.unknown().optional(),
+  email: z.unknown().optional(),
 });

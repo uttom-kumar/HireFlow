@@ -12,7 +12,7 @@ const userSchema = new Schema<IUser>(
       index: true,
     },
     username: { type: String, required: true, unique: true },
-    email: { type: String, required: true, unique: true },
+    email: { type: String, required: true, unique: true, lowercase: true, trim: true },
     password: { type: String, required: true, select: false },
     phone: { type: String },
 
@@ -24,7 +24,7 @@ const userSchema = new Schema<IUser>(
     role: {
       type: String,
       enum: Object.values(Role),
-      default: Role.USER,
+      default: Role.CANDIDATE,
     },
 
     isEmailVerified: { type: Boolean, default: false },

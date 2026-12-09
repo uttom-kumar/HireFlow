@@ -116,10 +116,10 @@ Prottek module: `interface → model → validation → service → controller �
 - [☑️] Login ar OTP rate limit, OTP attempt limit
 - [☑️] Response theke password hash bad
 - [☑️] Admin password `.env` e
-- [ ] Upload er age auth check
-- [ ] Request body log bondho
-- [ ] Refresh token route, logout cookie fix
-- [ ] Email sob jaygay lowercase
+- [☑️] Upload er age auth check
+- [☑️] Request body log bondho
+- [☑️] Refresh token route, logout cookie fix
+- [☑️] Email sob jaygay lowercase
 
 ### Phase 1: Auth UI (week 2)
 - [ ] Redux ar API client setup

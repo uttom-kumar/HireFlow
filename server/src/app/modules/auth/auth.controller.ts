@@ -1,7 +1,7 @@
 import { NextFunction, Request, Response } from "express";
 import { catchAsyncHandler } from "../../utility/CatchAsyncHandler";
 import { AuthServices } from "./auth.services";
-import { setAuthCookie } from "../../utility/setCookie";
+import { clearAuthCookie, setAuthCookie } from "../../utility/setCookie";
 import { sendResponse } from "../../utility/ApiResponse";
 import httpStatus from "http-status-codes";
 import { JwtPayload } from "jsonwebtoken";
@@ -27,23 +27,27 @@ const Login = catchAsyncHandler(
 );
 
 const Logout = catchAsyncHandler(async (req: Request, res: Response) => {
-  res.clearCookie("accessToken", {
-    httpOnly: true,
-    secure: false,
-    sameSite: "lax",
-  });
-
-  res.clearCookie("refreshToken", {
-    httpOnly: true,
-    secure: false,
-    sameSite: "lax",
-  });
+  clearAuthCookie(res);
 
   sendResponse(res, {
     statusCode: httpStatus.OK,
     success: true,
     message: "Logout Successfully",
     data: null,
+  });
+});
+
+const refreshToken = catchAsyncHandler(async (req: Request, res: Response) => {
+  const token = req.cookies?.refreshToken || req.body?.refreshToken;
+  const result = await AuthServices.refreshToken(token);
+
+  setAuthCookie(res, { accessToken: result.accessToken });
+
+  sendResponse(res, {
+    statusCode: httpStatus.OK,
+    success: true,
+    message: "New access token retrieved successfully",
+    data: result,
   });
 });
 
@@ -56,12 +60,7 @@ const changePassword = catchAsyncHandler(
       newPassword,
       decodedToken as JwtPayload
     );
-    res.cookie("refreshToken", tokens.refreshToken, {
-      httpOnly: true,
-      secure: true,
-      sameSite: "strict",
-      path: "/",
-    });
+    setAuthCookie(res, tokens);
     sendResponse(res, {
       statusCode: httpStatus.CREATED,
       success: true,
@@ -107,6 +106,7 @@ const passwordReset = catchAsyncHandler(async (req:Request, res:Response) => {
 export const AuthController = {
   Login,
   Logout,
+  refreshToken,
   changePassword,
   sendOtp,
   otpVerified,

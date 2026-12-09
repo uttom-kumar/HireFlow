@@ -23,7 +23,13 @@ export const createUserTokens = (user: Partial<IUser>) => {
 }
 
 export const createNewAccessTokenWithRefreshToken = async (refreshToken: string) => {
-    const verifiedRefreshToken = verifyToken(refreshToken, envVars.JWT_REFRESH_SECRET) as JwtPayload;
+    let verifiedRefreshToken: JwtPayload;
+    try {
+        verifiedRefreshToken = verifyToken(refreshToken, envVars.JWT_REFRESH_SECRET) as JwtPayload;
+    } catch {
+        throw new AppError(httpStatus.UNAUTHORIZED, "Invalid or expired refresh token");
+    }
+
     const isUserExist = await User.findOne({ email: verifiedRefreshToken.email })
 
     if (!isUserExist) {
@@ -36,6 +42,10 @@ export const createNewAccessTokenWithRefreshToken = async (refreshToken: string)
 
     if (isUserExist.isDeleted) {
         throw new AppError(httpStatus.BAD_REQUEST, "User is deleted")
+    }
+
+    if (isUserExist.isBanned) {
+        throw new AppError(httpStatus.FORBIDDEN, "Your account has been banned!")
     }
 
     const tokenPayload = {

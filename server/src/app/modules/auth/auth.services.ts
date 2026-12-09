@@ -4,7 +4,10 @@ import AppError from "../../errorHelpers/appError";
 import { User } from "../users/user.model";
 import { IUser } from "../users/user.interface";
 import bcryptjs from "bcryptjs";
-import { createUserTokens } from "../../utility/userToken";
+import {
+  createNewAccessTokenWithRefreshToken,
+  createUserTokens,
+} from "../../utility/userToken";
 import { JwtPayload } from "jsonwebtoken";
 import { EmailSend } from "../../utility/EmailSend";
 import { Otp } from "./otp.model";
@@ -14,10 +17,13 @@ const MAX_OTP_ATTEMPTS = 5;
 const hashResetToken = (token: string): string =>
   crypto.createHash("sha256").update(token).digest("hex");
 
+const normalizeEmail = (email: string): string => email.trim().toLowerCase();
+
 const Login = async (payload: Partial<IUser>) => {
   const { email, password } = payload;
+  const normalizedEmail = email ? normalizeEmail(email) : "";
 
-  const isUserExist = await User.findOne({ email }).select("+password");
+  const isUserExist = await User.findOne({ email: normalizedEmail }).select("+password");
 
   if (!isUserExist) {
     throw new AppError(
@@ -113,7 +119,8 @@ const changePassword = async (
 };
 
 const sendOtp = async (email: string) => {
-  const isExitUser = await User.findOne({ email: email });
+  const normalizedEmail = normalizeEmail(email);
+  const isExitUser = await User.findOne({ email: normalizedEmail });
   if (!isExitUser) {
     throw new AppError(httpStatus.BAD_REQUEST, "User not Found!!!");
   }
@@ -122,10 +129,10 @@ const sendOtp = async (email: string) => {
 
   let EmailText = `Your Verification Code is = ${code}`;
   let EmailSubject = "Email Verification";
-  await EmailSend(email, EmailText, EmailSubject);
+  await EmailSend(normalizedEmail, EmailText, EmailSubject);
 
   await Otp.findOneAndUpdate(
-    { email },
+    { email: normalizedEmail },
     {
       otp: code,
       isVerified: false,
@@ -141,13 +148,14 @@ const sendOtp = async (email: string) => {
 };
 
 const otpVerified = async (email: string, otp: number) => {
+  const normalizedEmail = normalizeEmail(email);
   // Check user
-  const isExistUser = await User.findOne({ email });
+  const isExistUser = await User.findOne({ email: normalizedEmail });
   if (!isExistUser) {
     throw new AppError(httpStatus.BAD_REQUEST, "User not found!!!");
   }
 
-  const isExistOtp = await Otp.findOne({ email });
+  const isExistOtp = await Otp.findOne({ email: normalizedEmail });
   if (!isExistOtp || isExistOtp.expAt <= new Date()) {
     throw new AppError(httpStatus.BAD_REQUEST, "OTP not found or expired!!!");
   }
@@ -202,7 +210,8 @@ const passwordReset = async (
   newPassword: string,
   confirmPassword: string
 ) => {
-  const isExistUser = await User.findOne({ email }).select("+password");
+  const normalizedEmail = normalizeEmail(email);
+  const isExistUser = await User.findOne({ email: normalizedEmail }).select("+password");
 
   if (!isExistUser) {
     throw new AppError(
@@ -235,7 +244,7 @@ const passwordReset = async (
 
   // Atomically verify and consume one-time reset token
   const consumedOtp = await Otp.findOneAndDelete({
-    email,
+    email: normalizedEmail,
     resetTokenHash,
     isVerified: true,
     expAt: { $gt: new Date() },
@@ -255,8 +264,21 @@ const passwordReset = async (
   return null;
 };
 
+const refreshToken = async (token?: string) => {
+  if (!token) {
+    throw new AppError(httpStatus.UNAUTHORIZED, "Refresh token not found");
+  }
+
+  const accessToken = await createNewAccessTokenWithRefreshToken(token);
+
+  return {
+    accessToken,
+  };
+};
+
 export const AuthServices = {
   Login,
+  refreshToken,
   changePassword,
   sendOtp,
   otpVerified,
