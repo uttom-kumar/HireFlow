@@ -52,8 +52,11 @@ const updateCompany = catchAsyncHandler(async (req: Request, res: Response) => {
 
 const getCompanyBySlug = catchAsyncHandler(
   async (req: Request, res: Response) => {
+    const decodedToken = req.user as JwtPayload | undefined;
     const company = await CompanyServices.getCompanyBySlug(
-      req.params.slug as string
+      req.params.slug as string,
+      decodedToken?.userId,
+      decodedToken?.role
     );
 
     sendResponse(res, {

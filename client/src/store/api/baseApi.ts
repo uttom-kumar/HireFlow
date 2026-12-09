@@ -12,6 +12,7 @@ export const baseApi = createApi({
     "Notification",
     "AdminUsers",
     "CandidateProfile",
+    "SavedJob",
   ],
   endpoints: () => ({}),
 });

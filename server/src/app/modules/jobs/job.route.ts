@@ -27,7 +27,7 @@ router.get(
   JobController.getMyCompanyJobs
 );
 
-router.get("/", JobController.getPublicJobs);
+router.get("/", optionalAuth, JobController.getPublicJobs);
 
 router.get("/:id", optionalAuth, JobController.getJobById);
 

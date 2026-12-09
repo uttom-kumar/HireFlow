@@ -1,11 +1,14 @@
 "use client";
 
-import { Briefcase, FileText, UserCircle } from "lucide-react";
+import { Bookmark, Briefcase, FileText, UserCircle } from "lucide-react";
 import Link from "next/link";
 import { DashboardOverview } from "@/components/shared/DashboardOverview";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { useGetMyApplicationsQuery } from "@/features/applications/applicationApi";
+import {
+  useGetMyApplicationsQuery,
+  useGetSavedJobsQuery,
+} from "@/features/applications/applicationApi";
 import { calculateProfileCompletion } from "@/features/candidate/candidate.validation";
 import { useGetMyCandidateProfileQuery } from "@/features/candidate/candidateApi";
 
@@ -14,14 +17,19 @@ export default function CandidateDashboardPage() {
     useGetMyCandidateProfileQuery();
   const { data: applicationsRes, isLoading: isAppsLoading } =
     useGetMyApplicationsQuery({ page: 1, limit: 1 });
+  const { data: savedJobsRes, isLoading: isSavedLoading } =
+    useGetSavedJobsQuery({ page: 1, limit: 1 });
 
   const profile = profileRes?.data;
   const completion = calculateProfileCompletion(profile);
   const applicationsTotal = applicationsRes?.meta?.total ?? 0;
+  const savedTotal = savedJobsRes?.meta?.total ?? 0;
 
   const applicationsValue = isAppsLoading
     ? "Loading..."
     : String(applicationsTotal);
+
+  const savedValue = isSavedLoading ? "Loading..." : String(savedTotal);
 
   const profileValue = isProfileLoading
     ? "Loading..."
@@ -46,8 +54,8 @@ export default function CandidateDashboardPage() {
           },
           {
             label: "Saved Jobs",
-            value: "0",
-            helper: "Bookmark jobs you want to apply to later",
+            value: savedValue,
+            helper: "Bookmarked jobs saved to apply later",
           },
           {
             label: "Profile & CV",
@@ -91,6 +99,14 @@ export default function CandidateDashboardPage() {
             >
               <FileText className="size-4" />
               <span>My Applications</span>
+            </Button>
+            <Button
+              variant="outline"
+              nativeButton={false}
+              render={<Link href="/candidate/saved" />}
+            >
+              <Bookmark className="size-4" />
+              <span>Saved Jobs</span>
             </Button>
             <Button
               variant="outline"

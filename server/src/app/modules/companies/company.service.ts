@@ -8,6 +8,7 @@ import {
   parsePagination,
   sanitizeSearchQuery,
 } from "../../utility/queryHelper";
+import { getSavedJobIdSet } from "../../utility/savedJobHelper";
 import { ICompany, VerifyStatus } from "./company.interface";
 import { Company } from "./company.model";
 import { CompanyRole, MembershipStatus } from "./membership.interface";
@@ -171,7 +172,11 @@ const updateCompany = async (
   return updatedCompany;
 };
 
-const getCompanyBySlug = async (slug: string) => {
+const getCompanyBySlug = async (
+  slug: string,
+  userId?: string,
+  userRole?: string
+) => {
   const normalizedSlug = slug.trim().toLowerCase();
 
   const company = await Company.findOne({
@@ -206,21 +211,30 @@ const getCompanyBySlug = async (slug: string) => {
         .lean(),
     ]);
 
+    const savedIdSet = await getSavedJobIdSet(
+      userId,
+      userRole,
+      rawJobs.map((job) => job._id as mongoose.Types.ObjectId)
+    );
+
     openJobCount = count;
     openJobs = rawJobs.map((job) => {
       const salary = job.salary as
         | { min?: number; max?: number; currency?: string; hidden?: boolean }
         | undefined;
-      if (!salary?.hidden) {
-        return job as Record<string, unknown>;
-      }
-      return {
-        ...(job as Record<string, unknown>),
-        salary: {
-          currency: salary.currency ?? "BDT",
-          hidden: true,
-        },
-      };
+      const baseJob = salary?.hidden
+        ? {
+            ...(job as Record<string, unknown>),
+            salary: {
+              currency: salary.currency ?? "BDT",
+              hidden: true,
+            },
+          }
+        : (job as Record<string, unknown>);
+
+      return savedIdSet
+        ? { ...baseJob, isSaved: savedIdSet.has(String(job._id)) }
+        : baseJob;
     });
   }
 

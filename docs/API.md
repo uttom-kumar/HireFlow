@@ -35,7 +35,7 @@ Status code: 200 OK, 201 Created, 400 Bad request/validation, 401 Login nei, 403
 | POST | `/companies` | EMPLOYER | name, website?, industry?, size?, location?, about?; logo (file) | ekjon employer ekta company. Creator = OWNER, verifyStatus = PENDING |
 | GET | `/companies/me` | EMPLOYER | | nijer company + verifyStatus |
 | PATCH | `/companies/:id` | OWNER | same fields | onno company hole 403 |
-| GET | `/companies/:slug` | Public | | shudhu APPROVED company, sathe `openJobCount` o `openJobs` (max 20, newest, PUBLISHED + deadline future, salary sanitized; private field chara) |
+| GET | `/companies/:slug` | Public | | shudhu APPROVED company, sathe `openJobCount` o `openJobs` (max 20, newest, PUBLISHED + deadline future, salary sanitized, `CANDIDATE` hole `isSaved`; private field chara) |
 | GET | `/companies` | Public | page, limit, search | shudhu APPROVED |
 | POST | `/companies/:id/members` | OWNER | email, role=RECRUITER | Phase 4 e |
 
@@ -43,8 +43,8 @@ Status code: 200 OK, 201 Created, 400 Bad request/validation, 401 Login nei, 403
 | Method | Path | Access | Body / Query | Note |
 |---|---|---|---|---|
 | POST | `/jobs` | EMPLOYER (member) | title, description, skills[], type, workMode, location, salary {min,max,currency,hidden}, experienceLevel, openings, deadline | status = DRAFT |
-| GET | `/jobs` | Public | page, limit, search, type, workMode, location, skills, salaryMin, sort (newest / salary) | shudhu PUBLISHED, deadline pass hoyni |
-| GET | `/jobs/:id` | Public | | PUBLISHED hole viewCount +1. DRAFT shudhu nijer company dekhbe. Token thakle `hasApplied` (boolean, WITHDRAWN soho) o `applicationStage` dey; na thakle normal response |
+| GET | `/jobs` | Public | page, limit, search, type, workMode, location, skills, salaryMin, sort (newest / salary) | shudhu PUBLISHED, deadline pass hoyni (`CANDIDATE` token thakle `isSaved`) |
+| GET | `/jobs/:id` | Public | | PUBLISHED hole viewCount +1 (unique per device). DRAFT shudhu nijer company dekhbe. Token thakle `hasApplied` (WITHDRAWN soho) o `applicationStage` dey; `CANDIDATE` hole `isSaved` |
 | PATCH | `/jobs/:id` | Company member | job fields | |
 | PATCH | `/jobs/:id/status` | Company member | status: PUBLISHED / CLOSED | PUBLISHED shudhu APPROVED company te |
 | DELETE | `/jobs/:id` | OWNER | | shudhu DRAFT, application thakle 409 |
@@ -77,7 +77,7 @@ Status code: 200 OK, 201 Created, 400 Bad request/validation, 401 Login nei, 403
 | PATCH | `/applications/:id/stage` | Company member | stage, note? | allowed transition niche |
 | POST | `/applications/:id/notes` | Company member | text | candidate dekhbe na |
 | GET | `/applications/:id/resume` | Company member / owner candidate | | signed link, public na |
-| GET | `/saved-jobs` | CANDIDATE | page, limit | |
+| GET | `/saved-jobs` | CANDIDATE | page, limit | DRAFT bad, salary sanitized, company private field chara |
 | POST | `/saved-jobs/:jobId` | CANDIDATE | | duplicate hole 409 |
 | DELETE | `/saved-jobs/:jobId` | CANDIDATE | | |
 

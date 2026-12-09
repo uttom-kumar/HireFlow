@@ -38,7 +38,6 @@ const CANDIDATE_NAV: DashboardNavItem[] = [
     label: "Saved Jobs",
     href: "/candidate/saved",
     icon: <Bookmark className="h-4 w-4" />,
-    badge: "Soon",
   },
 ];
 

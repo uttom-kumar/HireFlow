@@ -7,6 +7,7 @@ import {
   parsePagination,
   sanitizeSearchQuery,
 } from "../../utility/queryHelper";
+import { getSavedJobIdSet } from "../../utility/savedJobHelper";
 import { VerifyStatus } from "../companies/company.interface";
 import { Company } from "../companies/company.model";
 import { CompanyRole, MembershipStatus } from "../companies/membership.interface";
@@ -113,7 +114,11 @@ const getMyCompanyJobs = async (
   };
 };
 
-const getPublicJobs = async (query: Record<string, unknown>) => {
+const getPublicJobs = async (
+  query: Record<string, unknown>,
+  userId?: string,
+  userRole?: string
+) => {
   const { page, limit, skip } = parsePagination(query);
 
   const approvedCompanyIds = await Company.find({
@@ -197,6 +202,7 @@ const getPublicJobs = async (query: Record<string, unknown>) => {
 
   const [jobs, total] = await Promise.all([
     Job.find(filter)
+      .select("-createdBy")
       .populate("companyId", "name slug logo location industry")
       .sort(sortOrder)
       .skip(skip)
@@ -205,8 +211,19 @@ const getPublicJobs = async (query: Record<string, unknown>) => {
     Job.countDocuments(filter),
   ]);
 
+  const savedIdSet = await getSavedJobIdSet(
+    userId,
+    userRole,
+    jobs.map((job) => job._id)
+  );
+
   return {
-    jobs: jobs.map(sanitizePublicJob),
+    jobs: jobs.map((job) => {
+      const safe = sanitizePublicJob(job);
+      return savedIdSet
+        ? { ...safe, isSaved: savedIdSet.has(job._id.toString()) }
+        : safe;
+    }),
     meta: buildMeta(page, limit, total),
   };
 };
@@ -235,7 +252,8 @@ const recordUniqueJobView = async (
 const getJobById = async (
   jobId: string,
   userId?: string,
-  viewerKey?: string
+  viewerKey?: string,
+  userRole?: string
 ) => {
   const job = await Job.findById(jobId)
     .populate("companyId", "name slug logo location industry verifyStatus")
@@ -259,32 +277,33 @@ const getJobById = async (
       )
     : false;
 
-  const getApplicationContext = async (): Promise<{
-    hasApplied: boolean;
+  const getViewerContext = async (): Promise<{
+    hasApplied?: boolean;
     applicationStage?: string;
+    isSaved?: boolean;
   } | null> => {
     if (!userId) return null;
 
     const ApplicationModel = mongoose.models.Application;
-    if (!ApplicationModel) {
-      return { hasApplied: false };
-    }
-
-    const existingApplication = (await ApplicationModel.findOne({
-      jobId: job._id,
-      candidateId: userId,
-    })
-      .select("stage")
-      .lean()) as { stage?: string } | null;
-
-    if (!existingApplication) {
-      return { hasApplied: false };
-    }
+    const [existingApplication, savedIdSet] = await Promise.all([
+      ApplicationModel
+        ? (ApplicationModel.findOne({
+            jobId: job._id,
+            candidateId: userId,
+          })
+            .select("stage")
+            .lean() as Promise<{ stage?: string } | null>)
+        : Promise.resolve(null),
+      getSavedJobIdSet(userId, userRole, [job._id]),
+    ]);
 
     return {
-      hasApplied: true,
-      ...(existingApplication.stage
+      hasApplied: Boolean(existingApplication),
+      ...(existingApplication?.stage
         ? { applicationStage: existingApplication.stage }
+        : {}),
+      ...(savedIdSet
+        ? { isSaved: savedIdSet.has(job._id.toString()) }
         : {}),
     };
   };
@@ -293,16 +312,16 @@ const getJobById = async (
     if (!isCompanyMember) {
       throw new AppError(httpStatus.NOT_FOUND, "Job not found.");
     }
-    const appContext = await getApplicationContext();
-    return appContext ? { ...job, ...appContext } : job;
+    const viewerContext = await getViewerContext();
+    return viewerContext ? { ...job, ...viewerContext } : job;
   }
 
   if (job.status === JobStatus.PUBLISHED) {
-    const [shouldIncrementView, appContext] = await Promise.all([
+    const [shouldIncrementView, viewerContext] = await Promise.all([
       isCompanyMember
         ? Promise.resolve(false)
         : recordUniqueJobView(job._id, viewerKey),
-      getApplicationContext(),
+      getViewerContext(),
     ]);
 
     let resultJob = job;
@@ -322,15 +341,15 @@ const getJobById = async (
     }
 
     const safeJob = isCompanyMember ? resultJob : sanitizePublicJob(resultJob);
-    return appContext ? { ...safeJob, ...appContext } : safeJob;
+    return viewerContext ? { ...safeJob, ...viewerContext } : safeJob;
   }
 
-  const [safeJob, appContext] = await Promise.all([
+  const [safeJob, viewerContext] = await Promise.all([
     Promise.resolve(isCompanyMember ? job : sanitizePublicJob(job)),
-    getApplicationContext(),
+    getViewerContext(),
   ]);
 
-  return appContext ? { ...safeJob, ...appContext } : safeJob;
+  return viewerContext ? { ...safeJob, ...viewerContext } : safeJob;
 };
 
 const updateJob = async (

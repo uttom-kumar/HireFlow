@@ -30,6 +30,7 @@ import {
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ApplyJobDialog } from "@/features/applications/components/ApplyJobDialog";
+import { SaveJobButton } from "@/features/jobs/components/SaveJobButton";
 import {
   formatJobDate,
   formatJobSalary,
@@ -192,7 +193,15 @@ export default function PublicJobDetailsPage() {
               </CardDescription>
             </div>
 
-            <div className="shrink-0">
+            <div className="flex shrink-0 flex-wrap items-center gap-2">
+              <SaveJobButton
+                jobId={job._id}
+                isSaved={job.isSaved}
+                showLabel
+                variant="outline"
+                size="lg"
+              />
+
               {isApplicationsClosed ? (
                 <Button size="lg" variant="secondary" disabled>
                   Applications closed

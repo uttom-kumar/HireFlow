@@ -1,3 +1,5 @@
+import { companyApi } from "@/features/company/companyApi";
+import { jobApi } from "@/features/jobs/jobApi";
 import { baseApi } from "@/store/api/baseApi";
 import type { ApiResponse } from "@/types/api.types";
 import type {
@@ -5,8 +7,11 @@ import type {
   ApplyJobArgs,
   GetJobApplicationsQuery,
   GetMyApplicationsQuery,
+  GetSavedJobsQuery,
   IApplication,
+  ISavedJob,
   PaginatedApplicationsResponse,
+  PaginatedSavedJobsResponse,
   UpdateApplicationStageArgs,
 } from "@/types/application.types";
 import type { SignedResumeUrlResponse } from "@/types/candidate.types";
@@ -214,6 +219,188 @@ export const applicationApi = baseApi.injectEndpoints({
       }),
       keepUnusedDataFor: 0,
     }),
+
+    getSavedJobs: builder.query<
+      PaginatedSavedJobsResponse,
+      GetSavedJobsQuery | void
+    >({
+      query: (params) => {
+        const queryString = buildQueryString({
+          page: params?.page,
+          limit: params?.limit,
+        });
+        return {
+          url: `/saved-jobs${queryString}`,
+          method: "GET",
+        };
+      },
+      providesTags: (result) =>
+        result?.data
+          ? [
+              ...result.data.map(({ _id }) => ({
+                type: "SavedJob" as const,
+                id: _id,
+              })),
+              { type: "SavedJob" as const, id: "LIST" },
+            ]
+          : [{ type: "SavedJob" as const, id: "LIST" }],
+    }),
+
+    saveJob: builder.mutation<ApiResponse<ISavedJob>, string>({
+      query: (jobId) => ({
+        url: `/saved-jobs/${jobId}`,
+        method: "POST",
+      }),
+      async onQueryStarted(jobId, { dispatch, getState, queryFulfilled }) {
+        const patchResults: Array<{ undo: () => void }> = [];
+
+        const publicJobArgs = jobApi.util.selectCachedArgsForQuery(
+          getState(),
+          "getPublicJobs"
+        );
+        for (const args of publicJobArgs) {
+          patchResults.push(
+            dispatch(
+              jobApi.util.updateQueryData("getPublicJobs", args, (draft) => {
+                const target = draft.data?.find((item) => item._id === jobId);
+                if (target) target.isSaved = true;
+              })
+            )
+          );
+        }
+
+        patchResults.push(
+          dispatch(
+            jobApi.util.updateQueryData("getJobById", jobId, (draft) => {
+              if (draft.data) draft.data.isSaved = true;
+            })
+          )
+        );
+
+        const companySlugArgs = companyApi.util.selectCachedArgsForQuery(
+          getState(),
+          "getCompanyBySlug"
+        );
+        for (const slug of companySlugArgs) {
+          patchResults.push(
+            dispatch(
+              companyApi.util.updateQueryData(
+                "getCompanyBySlug",
+                slug,
+                (draft) => {
+                  const target = draft.data?.openJobs?.find(
+                    (item) => item._id === jobId
+                  );
+                  if (target) target.isSaved = true;
+                }
+              )
+            )
+          );
+        }
+
+        try {
+          await queryFulfilled;
+        } catch (err) {
+          const status = (err as { error?: { status?: number } })?.error
+            ?.status;
+          if (status !== 409) {
+            for (const patch of patchResults) {
+              patch.undo();
+            }
+          }
+        }
+      },
+      invalidatesTags: [{ type: "SavedJob", id: "LIST" }, "SavedJob"],
+    }),
+
+    unsaveJob: builder.mutation<ApiResponse<null>, string>({
+      query: (jobId) => ({
+        url: `/saved-jobs/${jobId}`,
+        method: "DELETE",
+      }),
+      async onQueryStarted(jobId, { dispatch, getState, queryFulfilled }) {
+        const patchResults: Array<{ undo: () => void }> = [];
+
+        const publicJobArgs = jobApi.util.selectCachedArgsForQuery(
+          getState(),
+          "getPublicJobs"
+        );
+        for (const args of publicJobArgs) {
+          patchResults.push(
+            dispatch(
+              jobApi.util.updateQueryData("getPublicJobs", args, (draft) => {
+                const target = draft.data?.find((item) => item._id === jobId);
+                if (target) target.isSaved = false;
+              })
+            )
+          );
+        }
+
+        patchResults.push(
+          dispatch(
+            jobApi.util.updateQueryData("getJobById", jobId, (draft) => {
+              if (draft.data) draft.data.isSaved = false;
+            })
+          )
+        );
+
+        const companySlugArgs = companyApi.util.selectCachedArgsForQuery(
+          getState(),
+          "getCompanyBySlug"
+        );
+        for (const slug of companySlugArgs) {
+          patchResults.push(
+            dispatch(
+              companyApi.util.updateQueryData(
+                "getCompanyBySlug",
+                slug,
+                (draft) => {
+                  const target = draft.data?.openJobs?.find(
+                    (item) => item._id === jobId
+                  );
+                  if (target) target.isSaved = false;
+                }
+              )
+            )
+          );
+        }
+
+        const savedJobArgs = applicationApi.util.selectCachedArgsForQuery(
+          getState(),
+          "getSavedJobs"
+        );
+        for (const args of savedJobArgs) {
+          patchResults.push(
+            dispatch(
+              applicationApi.util.updateQueryData(
+                "getSavedJobs",
+                args,
+                (draft) => {
+                  if (draft.data) {
+                    const prevLength = draft.data.length;
+                    draft.data = draft.data.filter(
+                      (item) => item.jobId?._id !== jobId
+                    );
+                    if (draft.meta && draft.data.length < prevLength) {
+                      draft.meta.total = Math.max(0, draft.meta.total - 1);
+                    }
+                  }
+                }
+              )
+            )
+          );
+        }
+
+        try {
+          await queryFulfilled;
+        } catch {
+          for (const patch of patchResults) {
+            patch.undo();
+          }
+        }
+      },
+      invalidatesTags: [{ type: "SavedJob", id: "LIST" }, "SavedJob"],
+    }),
   }),
 });
 
@@ -226,4 +413,7 @@ export const {
   useUpdateApplicationStageMutation,
   useAddApplicationNoteMutation,
   useLazyGetApplicationResumeSignedUrlQuery,
+  useGetSavedJobsQuery,
+  useSaveJobMutation,
+  useUnsaveJobMutation,
 } = applicationApi;

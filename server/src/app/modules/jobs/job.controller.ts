@@ -38,8 +38,11 @@ const getMyCompanyJobs = catchAsyncHandler(
 );
 
 const getPublicJobs = catchAsyncHandler(async (req: Request, res: Response) => {
+  const decodedToken = req.user as JwtPayload | undefined;
   const result = await JobServices.getPublicJobs(
-    req.query as Record<string, unknown>
+    req.query as Record<string, unknown>,
+    decodedToken?.userId,
+    decodedToken?.role
   );
 
   sendResponse(res, {
@@ -70,7 +73,8 @@ const getJobById = catchAsyncHandler(async (req: Request, res: Response) => {
   const job = await JobServices.getJobById(
     req.params.id as string,
     decodedToken?.userId,
-    `device:${deviceId}`
+    `device:${deviceId}`,
+    decodedToken?.role
   );
 
   sendResponse(res, {

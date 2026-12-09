@@ -430,25 +430,64 @@ const getApplicationResumeSignedUrl = async (
 const getSavedJobs = async (userId: string, query: Record<string, unknown>) => {
   const { page, limit, skip } = parsePagination(query);
 
+  const draftJobIds = await Job.find({ status: JobStatus.DRAFT }).distinct(
+    "_id"
+  );
+  const filter: Record<string, unknown> = { userId };
+  if (draftJobIds.length > 0) {
+    filter.jobId = { $nin: draftJobIds };
+  }
+
   const [savedJobs, total] = await Promise.all([
-    SavedJob.find({ userId })
+    SavedJob.find(filter)
       .populate({
         path: "jobId",
-        select: "title type workMode location status deadline salary companyId",
+        match: { status: { $ne: JobStatus.DRAFT } },
+        select:
+          "title type workMode location status deadline salary experienceLevel skills companyId",
         populate: {
           path: "companyId",
-          select: "name slug logo location",
+          select: "name slug logo location industry",
         },
       })
       .sort({ createdAt: -1 })
       .skip(skip)
       .limit(limit)
       .lean(),
-    SavedJob.countDocuments({ userId }),
+    SavedJob.countDocuments(filter),
   ]);
 
+  const sanitizedSavedJobs = savedJobs
+    .filter((item) => Boolean(item.jobId))
+    .map((item) => {
+      const jobDoc = item.jobId as unknown as Record<string, unknown> & {
+        salary?: {
+          min?: number;
+          max?: number;
+          currency?: string;
+          hidden?: boolean;
+        };
+      };
+
+      const safeSalary = jobDoc.salary?.hidden
+        ? {
+            currency: jobDoc.salary.currency ?? "BDT",
+            hidden: true,
+          }
+        : jobDoc.salary;
+
+      return {
+        ...item,
+        jobId: {
+          ...jobDoc,
+          ...(safeSalary !== undefined ? { salary: safeSalary } : {}),
+          isSaved: true,
+        },
+      };
+    });
+
   return {
-    savedJobs,
+    savedJobs: sanitizedSavedJobs,
     meta: buildMeta(page, limit, total),
   };
 };

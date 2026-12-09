@@ -1,6 +1,7 @@
 import express from "express";
 import { companyLogoUpload } from "../../config/multer.config";
 import { checkAuth } from "../../middleware/checkAuth";
+import { optionalAuth } from "../../middleware/optionalAuth";
 import { validateRequest } from "../../middleware/validateRequest";
 import { Role } from "../users/user.interface";
 import { CompanyController } from "./company.controller";
@@ -30,6 +31,6 @@ router.patch(
 );
 
 router.get("/", CompanyController.getApprovedCompanies);
-router.get("/:slug", CompanyController.getCompanyBySlug);
+router.get("/:slug", optionalAuth, CompanyController.getCompanyBySlug);
 
 export const companyRoutes = router;

@@ -41,6 +41,7 @@ export interface IJob {
   viewCount: number;
   hasApplied?: boolean;
   applicationStage?: ApplicationStage;
+  isSaved?: boolean;
   createdAt?: string;
   updatedAt?: string;
 }

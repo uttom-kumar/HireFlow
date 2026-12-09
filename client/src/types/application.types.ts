@@ -1,6 +1,6 @@
 import type { ApiResponse } from "@/types/api.types";
 import type { ICandidateProfile } from "@/types/candidate.types";
-import type { JobType, WorkMode } from "@/types/job.types";
+import type { IJob, JobType, WorkMode } from "@/types/job.types";
 
 export type ApplicationStage =
   | "APPLIED"
@@ -113,4 +113,22 @@ export interface UpdateApplicationStageArgs {
 export interface AddApplicationNoteArgs {
   id: string;
   text: string;
+}
+
+export interface ISavedJob {
+  _id: string;
+  userId: string;
+  jobId: IJob | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface GetSavedJobsQuery {
+  page?: number;
+  limit?: number;
+}
+
+export interface PaginatedSavedJobsResponse
+  extends Omit<ApiResponse<ISavedJob[]>, "meta"> {
+  meta?: ApplicationListMeta;
 }
