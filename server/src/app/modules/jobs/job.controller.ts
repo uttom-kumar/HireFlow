@@ -1,8 +1,10 @@
+import crypto from "node:crypto";
 import { Request, Response } from "express";
 import httpStatus from "http-status-codes";
 import { JwtPayload } from "jsonwebtoken";
 import { sendResponse } from "../../utility/ApiResponse";
 import { catchAsyncHandler } from "../../utility/CatchAsyncHandler";
+import { DEVICE_COOKIE_NAME, setDeviceCookie } from "../../utility/setCookie";
 import { JobServices } from "./job.service";
 
 const createJob = catchAsyncHandler(async (req: Request, res: Response) => {
@@ -49,11 +51,26 @@ const getPublicJobs = catchAsyncHandler(async (req: Request, res: Response) => {
   });
 });
 
+const DEVICE_ID_REGEX = /^[0-9a-f-]{16,64}$/i;
+
 const getJobById = catchAsyncHandler(async (req: Request, res: Response) => {
   const decodedToken = req.user as JwtPayload | undefined;
+  const rawDeviceId = req.cookies?.[DEVICE_COOKIE_NAME];
+  const hasValidDeviceCookie =
+    typeof rawDeviceId === "string" && DEVICE_ID_REGEX.test(rawDeviceId.trim());
+
+  const deviceId = hasValidDeviceCookie
+    ? rawDeviceId.trim()
+    : crypto.randomUUID();
+
+  if (!hasValidDeviceCookie) {
+    setDeviceCookie(res, deviceId);
+  }
+
   const job = await JobServices.getJobById(
     req.params.id as string,
-    decodedToken?.userId
+    decodedToken?.userId,
+    `device:${deviceId}`
   );
 
   sendResponse(res, {

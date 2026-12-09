@@ -187,7 +187,7 @@ export function DashboardShell({
         </SidebarFooter>
       </Sidebar>
 
-      <SidebarInset>
+      <SidebarInset className="min-w-0">
         <header className="flex h-14 shrink-0 items-center justify-between gap-2 border-b bg-background px-4">
           <div className="flex items-center gap-2">
             <SidebarTrigger />
@@ -198,7 +198,7 @@ export function DashboardShell({
           </div>
           <Badge variant="secondary">{roleLabel}</Badge>
         </header>
-        <div className="flex-1 p-4 sm:p-6 lg:p-8">{children}</div>
+        <div className="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">{children}</div>
       </SidebarInset>
     </SidebarProvider>
   );

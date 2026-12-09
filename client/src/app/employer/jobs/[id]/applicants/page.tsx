@@ -7,6 +7,7 @@ import {
   Calendar,
   Eye,
   FileSearch,
+  Kanban,
   Loader2,
   ShieldAlert,
   Users,
@@ -192,7 +193,7 @@ export default function EmployerJobApplicantsPage() {
 
   return (
     <div className="space-y-6">
-      <div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <Button
           variant="ghost"
           size="sm"
@@ -201,6 +202,16 @@ export default function EmployerJobApplicantsPage() {
         >
           <ArrowLeft className="size-4" />
           Back to My Jobs
+        </Button>
+
+        <Button
+          variant="outline"
+          size="sm"
+          nativeButton={false}
+          render={<Link href={`/employer/jobs/${jobId}/pipeline`} />}
+        >
+          <Kanban className="size-4" />
+          Pipeline
         </Button>
       </div>
 

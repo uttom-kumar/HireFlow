@@ -13,6 +13,7 @@ import { CompanyRole, MembershipStatus } from "../companies/membership.interface
 import { Membership } from "../companies/membership.model";
 import { IJob, JobStatus, JobType, WorkMode } from "./job.interface";
 import { Job } from "./job.model";
+import { JobView } from "./jobView.model";
 
 const sanitizePublicJob = <T extends { salary?: IJob["salary"] }>(job: T): T => {
   if (!job.salary?.hidden) {
@@ -210,7 +211,32 @@ const getPublicJobs = async (query: Record<string, unknown>) => {
   };
 };
 
-const getJobById = async (jobId: string, userId?: string) => {
+const recordUniqueJobView = async (
+  jobId: mongoose.Types.ObjectId,
+  viewerKey?: string
+): Promise<boolean> => {
+  if (!viewerKey) return false;
+
+  try {
+    const result = await JobView.updateOne(
+      { jobId, viewerKey },
+      { $setOnInsert: { jobId, viewerKey } },
+      { upsert: true }
+    );
+    return result.upsertedCount > 0;
+  } catch (error) {
+    if ((error as { code?: number }).code === 11000) {
+      return false;
+    }
+    throw error;
+  }
+};
+
+const getJobById = async (
+  jobId: string,
+  userId?: string,
+  viewerKey?: string
+) => {
   const job = await Job.findById(jobId)
     .populate("companyId", "name slug logo location industry verifyStatus")
     .lean();
@@ -272,22 +298,30 @@ const getJobById = async (jobId: string, userId?: string) => {
   }
 
   if (job.status === JobStatus.PUBLISHED) {
-    const [updatedJob, appContext] = await Promise.all([
-      Job.findByIdAndUpdate(
+    const [shouldIncrementView, appContext] = await Promise.all([
+      isCompanyMember
+        ? Promise.resolve(false)
+        : recordUniqueJobView(job._id, viewerKey),
+      getApplicationContext(),
+    ]);
+
+    let resultJob = job;
+    if (shouldIncrementView) {
+      const updatedJob = await Job.findByIdAndUpdate(
         jobId,
         { $inc: { viewCount: 1 } },
         { new: true }
       )
         .populate("companyId", "name slug logo location industry verifyStatus")
-        .lean(),
-      getApplicationContext(),
-    ]);
+        .lean();
 
-    if (!updatedJob) {
-      throw new AppError(httpStatus.NOT_FOUND, "Job not found.");
+      if (!updatedJob) {
+        throw new AppError(httpStatus.NOT_FOUND, "Job not found.");
+      }
+      resultJob = updatedJob;
     }
 
-    const safeJob = isCompanyMember ? updatedJob : sanitizePublicJob(updatedJob);
+    const safeJob = isCompanyMember ? resultJob : sanitizePublicJob(resultJob);
     return appContext ? { ...safeJob, ...appContext } : safeJob;
   }
 

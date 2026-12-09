@@ -41,3 +41,14 @@ export const clearAuthCookie = (res: Response) => {
   res.clearCookie("accessToken", cookieOptions);
   res.clearCookie("refreshToken", cookieOptions);
 };
+
+export const DEVICE_COOKIE_NAME = "hf_device_id";
+
+export const setDeviceCookie = (res: Response, deviceId: string) => {
+  const cookieOptions = getAuthCookieOptions();
+
+  res.cookie(DEVICE_COOKIE_NAME, deviceId, {
+    ...cookieOptions,
+    maxAge: 1000 * 60 * 60 * 24 * 365,
+  });
+};

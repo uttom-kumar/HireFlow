@@ -127,6 +127,62 @@ export const applicationApi = baseApi.injectEndpoints({
           ...(note?.trim() ? { note: note.trim() } : {}),
         },
       }),
+      async onQueryStarted(
+        { id, stage, note },
+        { dispatch, getState, queryFulfilled }
+      ) {
+        const patchResults: Array<{ undo: () => void }> = [];
+        const cachedArgs = applicationApi.util.selectCachedArgsForQuery(
+          getState(),
+          "getJobApplications"
+        );
+
+        for (const queryArgs of cachedArgs) {
+          const patch = dispatch(
+            applicationApi.util.updateQueryData(
+              "getJobApplications",
+              queryArgs,
+              (draft) => {
+                const target = draft.data?.find((item) => item._id === id);
+                if (target) {
+                  target.stage = stage;
+                  target.history = [
+                    ...(target.history ?? []),
+                    {
+                      stage,
+                      by: "me",
+                      note: note?.trim() ?? "",
+                      at: new Date().toISOString(),
+                    },
+                  ];
+                }
+              }
+            )
+          );
+          patchResults.push(patch);
+        }
+
+        const singlePatch = dispatch(
+          applicationApi.util.updateQueryData(
+            "getApplicationById",
+            id,
+            (draft) => {
+              if (draft.data) {
+                draft.data.stage = stage;
+              }
+            }
+          )
+        );
+        patchResults.push(singlePatch);
+
+        try {
+          await queryFulfilled;
+        } catch {
+          for (const patch of patchResults) {
+            patch.undo();
+          }
+        }
+      },
       invalidatesTags: (_result, _error, { id }) => [
         { type: "Application", id },
         { type: "Application", id: "MY_LIST" },
