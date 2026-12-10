@@ -2,6 +2,7 @@ import "./app/interfaces";
 import express, { Request, Response } from "express";
 import cookieParser from "cookie-parser";
 import cors from "cors";
+import mongoose from "mongoose";
 import { envVars } from "./app/config/env";
 import { globalErrorHandler } from "./app/middleware/globalErrorHandler";
 import notFound from "./app/middleware/notFound";
@@ -26,6 +27,16 @@ app.use(
 );
 
 app.use("/api/v1", router);
+
+app.get("/health", (_req: Request, res: Response) => {
+  const isDbConnected = mongoose.connection.readyState === 1;
+  res.status(isDbConnected ? 200 : 503).json({
+    success: isDbConnected,
+    status: isDbConnected ? "ok" : "degraded",
+    dbState: isDbConnected ? "connected" : "disconnected",
+    uptime: Math.floor(process.uptime()),
+  });
+});
 
 app.get("/", (req: Request, res: Response) => {
   res.send(`${DB_NAME} application is running!!!`);
