@@ -21,6 +21,7 @@ function buildQueryString(params?: GetNotificationsQuery) {
 }
 
 export const notificationApi = baseApi.injectEndpoints({
+  overrideExisting: process.env.NODE_ENV === "development",
   endpoints: (builder) => ({
     getMyNotifications: builder.query<
       PaginatedNotificationsResponse,

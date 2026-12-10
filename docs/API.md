@@ -97,6 +97,15 @@ Status code: 200 OK, 201 Created, 400 Bad request/validation, 401 Login nei, 403
 | PATCH | `/notifications/read-all` | Login | | nijer sob unread notifications read kore |
 | PATCH | `/notifications/:id/read` | Login (owner) | | onno user er hole 403 |
 
+## 8. Interviews (Phase 4)
+| Method | Path | Access | Body / Query | Note |
+|---|---|---|---|---|
+| POST | `/applications/:id/interviews` | EMPLOYER (company member) | scheduledAt (future), mode (ONLINE/ONSITE), link?, location?, note? | shudhu `INTERVIEW` stage e; link shudhu http/https; candidate ke notification |
+| GET | `/applications/:id/interviews` | CANDIDATE (owner) / EMPLOYER (company member) | | onno user/company hole 403 |
+| GET | `/interviews/me` | CANDIDATE | upcoming? (`true`), status? | nijer upcoming/all interviews |
+| PATCH | `/interviews/:id` | EMPLOYER (company member) | scheduledAt?, mode?, link?, location?, note? | shudhu `SCHEDULED` interview reschedule; candidate ke notification |
+| PATCH | `/interviews/:id/status` | EMPLOYER (company member) | status: DONE / CANCELLED, note? | `CANCELLED` hole candidate ke notification |
+
 ### Stage transition
 APPLIED -> SCREENING / REJECTED
 SCREENING -> INTERVIEW / REJECTED

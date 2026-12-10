@@ -5,11 +5,15 @@ import {
   Building2,
   Calendar,
   Clock,
+  ExternalLink,
+  MapPin,
   RefreshCw,
+  Video,
 } from "lucide-react";
 import Link from "next/link";
 import { StatusBadge } from "@/components/shared/StatusBadge";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -21,7 +25,9 @@ import {
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useGetApplicationByIdQuery } from "@/features/applications/applicationApi";
+import { useGetApplicationInterviewsQuery } from "@/features/interviews/interviewApi";
 import { getApiErrorMessage } from "@/lib/apiClient";
+import { getSafeHttpUrl } from "@/lib/utils";
 import type {
   IApplicationCompanySummary,
   IApplicationJobSummary,
@@ -72,7 +78,13 @@ export function ApplicationDetailsDialog({
     skip: !applicationId,
   });
 
+  const { data: interviewsRes, isLoading: isInterviewsLoading } =
+    useGetApplicationInterviewsQuery(applicationId ?? "", {
+      skip: !applicationId,
+    });
+
   const application = response?.data;
+  const interviews = interviewsRes?.data ?? [];
   const job = application ? getJobSummary(application.jobId) : null;
   const company = application ? getCompanySummary(application.companyId) : null;
 
@@ -165,6 +177,82 @@ export function ApplicationDetailsDialog({
                 </p>
               </div>
             )}
+
+            <Separator />
+
+            <div className="space-y-3">
+              <h3 className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
+                <Calendar className="size-4 text-primary" />
+                Interviews
+              </h3>
+
+              {isInterviewsLoading ? (
+                <Skeleton className="h-16 w-full" />
+              ) : interviews.length === 0 ? (
+                <p className="text-xs text-muted-foreground">
+                  No interviews scheduled for this application yet.
+                </p>
+              ) : (
+                <div className="space-y-2.5">
+                  {interviews.map((interview) => {
+                    const safeLink = getSafeHttpUrl(interview.link);
+
+                    return (
+                      <div
+                        key={interview._id}
+                        className="space-y-1.5 rounded-lg border border-border bg-muted/20 p-3 text-sm"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <StatusBadge status={interview.status} />
+                            <Badge variant="outline">
+                              {interview.mode === "ONLINE" ? (
+                                <Video className="mr-1 size-3" />
+                              ) : (
+                                <MapPin className="mr-1 size-3" />
+                              )}
+                              {interview.mode}
+                            </Badge>
+                          </div>
+                          <span className="text-xs font-medium text-foreground">
+                            {formatDateTime(interview.scheduledAt)}
+                          </span>
+                        </div>
+
+                        {interview.mode === "ONLINE" &&
+                          safeLink &&
+                          interview.status === "SCHEDULED" && (
+                            <div>
+                              <a
+                                href={safeLink}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
+                              >
+                                Join Meeting
+                                <ExternalLink className="size-3" />
+                              </a>
+                            </div>
+                          )}
+
+                        {interview.mode === "ONSITE" && interview.location && (
+                          <div className="flex items-center gap-1 text-xs text-muted-foreground">
+                            <MapPin className="size-3.5 shrink-0" />
+                            <span>{interview.location}</span>
+                          </div>
+                        )}
+
+                        {interview.note && (
+                          <p className="text-xs text-muted-foreground">
+                            {interview.note}
+                          </p>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
 
             <Separator />
 

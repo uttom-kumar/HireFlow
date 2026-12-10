@@ -82,7 +82,20 @@ Unique index: jobId + candidateId (ek job e ekbar apply).
 userId, jobId. Unique: userId + jobId.
 
 ## 9. interviews
-applicationId, scheduledAt, mode (ONLINE / ONSITE), link, location, status (SCHEDULED / DONE / CANCELLED), note.
+| Field | Type | Note |
+|---|---|---|
+| applicationId | ObjectId -> applications | required |
+| companyId | ObjectId -> companies | required |
+| candidateId | ObjectId -> users | required |
+| createdBy | ObjectId -> users | required |
+| scheduledAt | Date | required, future date on schedule/reschedule |
+| mode | ONLINE / ONSITE | required |
+| link | String | ONLINE e required (`http://` / `https://`) |
+| location | String | ONSITE e required |
+| status | SCHEDULED / DONE / CANCELLED | default SCHEDULED |
+| note | String | optional, max 500 |
+
+Index: applicationId + scheduledAt, candidateId + scheduledAt, companyId + scheduledAt.
 
 ## 10. messages
 applicationId, senderId, text, readAt. Index: applicationId + createdAt.

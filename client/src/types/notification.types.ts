@@ -5,7 +5,10 @@ export type NotificationType =
   | "STAGE_CHANGED"
   | "COMPANY_VERIFIED"
   | "JOB_MODERATED"
-  | "TEAM_INVITED";
+  | "TEAM_INVITED"
+  | "INTERVIEW_SCHEDULED"
+  | "INTERVIEW_RESCHEDULED"
+  | "INTERVIEW_CANCELLED";
 
 export interface INotification {
   _id: string;

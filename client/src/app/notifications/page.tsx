@@ -54,6 +54,9 @@ const TYPE_LABELS: Record<NotificationType, string> = {
   COMPANY_VERIFIED: "Company",
   JOB_MODERATED: "Moderation",
   TEAM_INVITED: "Team",
+  INTERVIEW_SCHEDULED: "Interview",
+  INTERVIEW_RESCHEDULED: "Interview Update",
+  INTERVIEW_CANCELLED: "Interview Cancelled",
 };
 
 function isFilterTab(value: unknown): value is NotificationFilterTab {

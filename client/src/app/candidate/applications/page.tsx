@@ -4,16 +4,20 @@ import {
   AlertCircle,
   Briefcase,
   Calendar,
+  ExternalLink,
   Eye,
   FileText,
   Loader2,
+  MapPin,
   Undo2,
+  Video,
 } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
 import { StatusBadge } from "@/components/shared/StatusBadge";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -53,7 +57,9 @@ import {
   useWithdrawApplicationMutation,
 } from "@/features/applications/applicationApi";
 import { ApplicationDetailsDialog } from "@/features/applications/components/ApplicationDetailsDialog";
+import { useGetMyInterviewsQuery } from "@/features/interviews/interviewApi";
 import { getApiErrorMessage } from "@/lib/apiClient";
+import { getSafeHttpUrl } from "@/lib/utils";
 import type {
   ApplicationStage,
   IApplication,
@@ -118,6 +124,19 @@ function formatAppliedDate(iso?: string): string {
   });
 }
 
+function formatInterviewDateTime(iso?: string): string {
+  if (!iso) return "—";
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "—";
+  return date.toLocaleString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+}
+
 export default function CandidateApplicationsPage() {
   const [stageFilter, setStageFilter] = useState<StageFilter>("ALL");
   const [page, setPage] = useState(1);
@@ -138,6 +157,10 @@ export default function CandidateApplicationsPage() {
     limit: PAGE_LIMIT,
     stage: stageFilter === "ALL" ? undefined : stageFilter,
   });
+
+  const { data: upcomingInterviewsRes, isLoading: isInterviewsLoading } =
+    useGetMyInterviewsQuery({ upcoming: true });
+  const upcomingInterviews = upcomingInterviewsRes?.data ?? [];
 
   const [withdrawApplication, { isLoading: isWithdrawing }] =
     useWithdrawApplicationMutation();
@@ -194,6 +217,109 @@ export default function CandidateApplicationsPage() {
           </SelectContent>
         </Select>
       </div>
+
+      {isInterviewsLoading ? (
+        <Skeleton className="h-28 w-full rounded-xl" />
+      ) : upcomingInterviews.length > 0 ? (
+        <Card className="border-primary/25 bg-primary/5">
+          <CardHeader className="pb-3">
+            <CardTitle className="flex items-center gap-2 text-base">
+              <Calendar className="size-4 text-primary" />
+              <span>Upcoming Interviews ({upcomingInterviews.length})</span>
+            </CardTitle>
+            <CardDescription>
+              Scheduled interviews for your active applications.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="grid gap-3 md:grid-cols-2">
+            {upcomingInterviews.map((interview) => {
+              const appSummary =
+                typeof interview.applicationId === "string"
+                  ? null
+                  : interview.applicationId;
+              const jobSummary =
+                appSummary && typeof appSummary.jobId !== "string"
+                  ? appSummary.jobId
+                  : null;
+              const companySummary =
+                appSummary && typeof appSummary.companyId !== "string"
+                  ? appSummary.companyId
+                  : null;
+              const safeMeetingUrl = getSafeHttpUrl(interview.link);
+
+              return (
+                <div
+                  key={interview._id}
+                  className="flex flex-col justify-between gap-3 rounded-lg border border-border bg-card p-3.5 text-sm"
+                >
+                  <div className="space-y-1.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-semibold text-foreground">
+                        {jobSummary?.title ?? "Interview"}
+                      </span>
+                      <Badge variant="outline">
+                        {interview.mode === "ONLINE" ? (
+                          <Video className="mr-1 size-3" />
+                        ) : (
+                          <MapPin className="mr-1 size-3" />
+                        )}
+                        {interview.mode}
+                      </Badge>
+                    </div>
+                    {companySummary?.name && (
+                      <p className="text-xs text-muted-foreground">
+                        {companySummary.name}
+                      </p>
+                    )}
+                    <p className="text-xs font-medium text-foreground">
+                      {formatInterviewDateTime(interview.scheduledAt)}
+                    </p>
+                    {interview.mode === "ONSITE" && interview.location && (
+                      <p className="flex items-center gap-1 text-xs text-muted-foreground">
+                        <MapPin className="size-3.5 shrink-0" />
+                        <span>{interview.location}</span>
+                      </p>
+                    )}
+                    {interview.note && (
+                      <p className="text-xs text-muted-foreground">
+                        {interview.note}
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    {interview.mode === "ONLINE" && safeMeetingUrl && (
+                      <Button
+                        size="xs"
+                        nativeButton={false}
+                        render={
+                          <a
+                            href={safeMeetingUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                          />
+                        }
+                      >
+                        <span>Join Meeting</span>
+                        <ExternalLink className="size-3" />
+                      </Button>
+                    )}
+                    {appSummary?._id && (
+                      <Button
+                        size="xs"
+                        variant="outline"
+                        onClick={() => setDetailsId(appSummary._id)}
+                      >
+                        View Application
+                      </Button>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </CardContent>
+        </Card>
+      ) : null}
 
       {isLoading ? (
         <Card>

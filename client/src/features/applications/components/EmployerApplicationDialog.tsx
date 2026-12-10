@@ -5,6 +5,8 @@ import {
   AlertCircle,
   Briefcase,
   Calendar,
+  CalendarPlus,
+  CheckCircle2,
   Clock,
   ExternalLink,
   FileText,
@@ -12,8 +14,11 @@ import {
   Loader2,
   MapPin,
   MessageSquarePlus,
+  Pencil,
   RefreshCw,
+  Video,
   Wallet,
+  XCircle,
 } from "lucide-react";
 import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
@@ -69,6 +74,11 @@ import {
   useLazyGetApplicationResumeSignedUrlQuery,
   useUpdateApplicationStageMutation,
 } from "@/features/applications/applicationApi";
+import { ScheduleInterviewDialog } from "@/features/interviews/components/ScheduleInterviewDialog";
+import {
+  useGetApplicationInterviewsQuery,
+  useUpdateInterviewStatusMutation,
+} from "@/features/interviews/interviewApi";
 import { getApiErrorMessage } from "@/lib/apiClient";
 import { getSafeHttpUrl } from "@/lib/utils";
 import type {
@@ -76,6 +86,7 @@ import type {
   IApplicationActor,
   IApplicationCandidateSummary,
 } from "@/types/application.types";
+import type { IInterview } from "@/types/interview.types";
 
 interface EmployerApplicationDialogProps {
   applicationId: string | null;
@@ -352,6 +363,23 @@ export function EmployerApplicationDialog({
   const [fetchResumeUrl, { isFetching: isOpeningCv }] =
     useLazyGetApplicationResumeSignedUrlQuery();
   const [addNote, { isLoading: isAddingNote }] = useAddApplicationNoteMutation();
+  const {
+    data: interviewsRes,
+    isLoading: isInterviewsLoading,
+  } = useGetApplicationInterviewsQuery(applicationId ?? "", {
+    skip: !applicationId,
+  });
+  const [updateInterviewStatus, { isLoading: isUpdatingInterview }] =
+    useUpdateInterviewStatusMutation();
+
+  const [scheduleDialogOpen, setScheduleDialogOpen] = useState(false);
+  const [rescheduleTarget, setRescheduleTarget] = useState<IInterview | null>(
+    null
+  );
+  const [statusConfirmTarget, setStatusConfirmTarget] = useState<{
+    interview: IInterview;
+    status: "DONE" | "CANCELLED";
+  } | null>(null);
 
   const noteForm = useForm<AddNoteFormValues>({
     resolver: zodResolver(addNoteSchema),
@@ -361,6 +389,28 @@ export function EmployerApplicationDialog({
   const application = response?.data;
   const candidate = application ? getCandidateInfo(application.candidateId) : null;
   const profile = application?.candidateProfile;
+  const interviews = interviewsRes?.data ?? [];
+  const hasScheduledInterview = interviews.some(
+    (item) => item.status === "SCHEDULED"
+  );
+
+  const handleConfirmInterviewStatus = async () => {
+    if (!application || !statusConfirmTarget) return;
+    try {
+      const res = await updateInterviewStatus({
+        id: statusConfirmTarget.interview._id,
+        applicationId: application._id,
+        status: statusConfirmTarget.status,
+      }).unwrap();
+      toast.success(
+        res.message ||
+          `Interview marked as ${statusConfirmTarget.status.toLowerCase()}.`
+      );
+      setStatusConfirmTarget(null);
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, "Failed to update interview status."));
+    }
+  };
 
   const handleViewCv = async () => {
     if (!application) return;
@@ -647,6 +697,154 @@ export function EmployerApplicationDialog({
             <Separator />
 
             <div className="space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
+                    <CalendarPlus className="size-4 text-primary" />
+                    Interviews
+                  </h3>
+                  <p className="text-xs text-muted-foreground">
+                    {application.stage === "INTERVIEW"
+                      ? "Schedule, reschedule, or complete candidate interviews."
+                      : "Move application to INTERVIEW stage to schedule an interview."}
+                  </p>
+                </div>
+
+                {application.stage === "INTERVIEW" && !hasScheduledInterview && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    onClick={() => {
+                      setRescheduleTarget(null);
+                      setScheduleDialogOpen(true);
+                    }}
+                  >
+                    <CalendarPlus className="size-3.5" />
+                    Schedule Interview
+                  </Button>
+                )}
+              </div>
+
+              {isInterviewsLoading ? (
+                <Skeleton className="h-20 w-full" />
+              ) : interviews.length === 0 ? (
+                <p className="text-xs text-muted-foreground">
+                  No interviews scheduled yet.
+                </p>
+              ) : (
+                <div className="space-y-2.5">
+                  {interviews.map((interview) => {
+                    const safeMeetingLink = getSafeHttpUrl(interview.link);
+                    const isScheduled = interview.status === "SCHEDULED";
+
+                    return (
+                      <div
+                        key={interview._id}
+                        className="space-y-2 rounded-lg border border-border bg-muted/20 p-3 text-sm"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <StatusBadge status={interview.status} />
+                            <Badge variant="outline">
+                              {interview.mode === "ONLINE" ? (
+                                <Video className="mr-1 size-3" />
+                              ) : (
+                                <MapPin className="mr-1 size-3" />
+                              )}
+                              {interview.mode}
+                            </Badge>
+                          </div>
+                          <span className="text-xs font-medium text-foreground">
+                            {formatDateTime(interview.scheduledAt)}
+                          </span>
+                        </div>
+
+                        {interview.mode === "ONLINE" && safeMeetingLink && (
+                          <div>
+                            <a
+                              href={safeMeetingLink}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
+                            >
+                              Join Meeting Link
+                              <ExternalLink className="size-3" />
+                            </a>
+                          </div>
+                        )}
+
+                        {interview.mode === "ONSITE" && interview.location && (
+                          <div className="flex items-center gap-1 text-xs text-muted-foreground">
+                            <MapPin className="size-3.5 shrink-0" />
+                            <span>{interview.location}</span>
+                          </div>
+                        )}
+
+                        {interview.note && (
+                          <p className="text-xs text-muted-foreground">
+                            {interview.note}
+                          </p>
+                        )}
+
+                        {isScheduled && (
+                          <div className="flex flex-wrap gap-2 pt-1">
+                            {application.stage === "INTERVIEW" && (
+                              <Button
+                                type="button"
+                                size="xs"
+                                variant="outline"
+                                disabled={isUpdatingInterview}
+                                onClick={() => {
+                                  setRescheduleTarget(interview);
+                                  setScheduleDialogOpen(true);
+                                }}
+                              >
+                                <Pencil className="size-3" />
+                                Reschedule
+                              </Button>
+                            )}
+                            <Button
+                              type="button"
+                              size="xs"
+                              variant="outline"
+                              disabled={isUpdatingInterview}
+                              onClick={() =>
+                                setStatusConfirmTarget({
+                                  interview,
+                                  status: "DONE",
+                                })
+                              }
+                            >
+                              <CheckCircle2 className="size-3" />
+                              Mark Done
+                            </Button>
+                            <Button
+                              type="button"
+                              size="xs"
+                              variant="destructive"
+                              disabled={isUpdatingInterview}
+                              onClick={() =>
+                                setStatusConfirmTarget({
+                                  interview,
+                                  status: "CANCELLED",
+                                })
+                              }
+                            >
+                              <XCircle className="size-3" />
+                              Cancel
+                            </Button>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            <Separator />
+
+            <div className="space-y-3">
               <h3 className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
                 <Clock className="size-4 text-primary" />
                 Stage History
@@ -750,6 +948,62 @@ export function EmployerApplicationDialog({
           </div>
         )}
       </DialogContent>
+
+      {application && (
+        <ScheduleInterviewDialog
+          open={scheduleDialogOpen}
+          applicationId={application._id}
+          candidateName={candidate?.name ?? "Candidate"}
+          interviewToEdit={rescheduleTarget}
+          onOpenChange={(open) => {
+            setScheduleDialogOpen(open);
+            if (!open) setRescheduleTarget(null);
+          }}
+        />
+      )}
+
+      <AlertDialog
+        open={Boolean(statusConfirmTarget)}
+        onOpenChange={(open) => {
+          if (!open && !isUpdatingInterview) setStatusConfirmTarget(null);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {statusConfirmTarget?.status === "CANCELLED"
+                ? "Cancel Interview"
+                : "Mark Interview Done"}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {statusConfirmTarget?.status === "CANCELLED"
+                ? `Cancel this scheduled interview with ${candidate?.name ?? "the candidate"}? They will receive a cancellation notification.`
+                : `Mark this interview with ${candidate?.name ?? "the candidate"} as completed?`}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isUpdatingInterview}>
+              Back
+            </AlertDialogCancel>
+            <AlertDialogAction
+              variant={
+                statusConfirmTarget?.status === "CANCELLED"
+                  ? "destructive"
+                  : "default"
+              }
+              disabled={isUpdatingInterview}
+              onClick={handleConfirmInterviewStatus}
+            >
+              {isUpdatingInterview && (
+                <Loader2 className="size-4 animate-spin" />
+              )}
+              {statusConfirmTarget?.status === "CANCELLED"
+                ? "Confirm Cancel"
+                : "Confirm Done"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </Dialog>
   );
 }

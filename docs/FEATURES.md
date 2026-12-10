@@ -76,6 +76,19 @@
 - [ ] Accept korar por recruiter `/employer/jobs` o applicants manage korte pare, kintu company edit / job delete / team invite/remove korte gele 403 / disabled
 - [ ] Owner member remove korle recruiter-er company access sathe sathe bondho hoy
 
+## Phase 4: Interviews
+**Rules**
+- Shudhu `INTERVIEW` stage er application e company member (`OWNER`/`RECRUITER`) interview schedule korte parbe
+- `scheduledAt` future e hote hobe; `ONLINE` hole valid `http/https` link ar `ONSITE` hole location dite hobe
+- Reschedule/cancel shudhu `SCHEDULED` interview e; schedule, reschedule, ar cancel e candidate notification pay
+- Onno company r employer `403`, candidate onno candidate-er interview dekhte parbe na (`403`)
+
+**Acceptance**
+- [ ] `APPLIED`/`SCREENING` application e interview schedule korte gele `400` dey
+- [ ] `javascript:` link ba past date dile validation fail (`400`)
+- [ ] Schedule, reschedule, ar cancel korle candidate notification ar `/candidate/applications` e upcoming interview update hoy
+- [ ] Onno company r employer interview create/reschedule/status update/view korle `403`, ar onno candidate view korle `403`
+
 ## Edge cases (test korbe)
 - Login chara protected API -> 401
 - Ekta role r API onno role dile -> 403

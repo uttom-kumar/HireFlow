@@ -1,5 +1,5 @@
 import httpStatus from "http-status-codes";
-import { Types } from "mongoose";
+import mongoose, { Types } from "mongoose";
 import { getSignedPrivatePdfUrl } from "../../config/cloudinary.config";
 import AppError from "../../errorHelpers/appError";
 import { buildMeta, parsePagination } from "../../utility/queryHelper";
@@ -250,6 +250,19 @@ const withdrawApplication = async (
   });
 
   await application.save();
+
+  const InterviewModel = mongoose.models.Interview;
+  if (InterviewModel) {
+    await InterviewModel.updateMany(
+      { applicationId: application._id, status: "SCHEDULED" },
+      {
+        $set: {
+          status: "CANCELLED",
+          note: "Cancelled because candidate withdrew application",
+        },
+      }
+    );
+  }
 
   return sanitizeCandidateApplication(
     application.toObject() as unknown as Record<string, unknown>

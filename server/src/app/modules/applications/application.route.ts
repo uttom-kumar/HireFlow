@@ -2,6 +2,8 @@ import express from "express";
 import { checkAuth } from "../../middleware/checkAuth";
 import { validateRequest } from "../../middleware/validateRequest";
 import { Role } from "../users/user.interface";
+import { InterviewController } from "../interviews/interview.controller";
+import { scheduleInterviewZodSchema } from "../interviews/interview.validation";
 import { ApplicationController } from "./application.controller";
 import {
   addApplicationNoteZodSchema,
@@ -46,6 +48,19 @@ router.get(
   "/:id/resume",
   checkAuth(Role.CANDIDATE, Role.EMPLOYER),
   ApplicationController.getApplicationResumeSignedUrl
+);
+
+router.post(
+  "/:id/interviews",
+  checkAuth(Role.EMPLOYER),
+  validateRequest(scheduleInterviewZodSchema),
+  InterviewController.scheduleInterview
+);
+
+router.get(
+  "/:id/interviews",
+  checkAuth(Role.CANDIDATE, Role.EMPLOYER),
+  InterviewController.getApplicationInterviews
 );
 
 export const applicationRoutes = router;
