@@ -9,6 +9,24 @@ import AppError from "../../errorHelpers/appError";
 import { ICandidateProfile } from "./candidate.interface";
 import { CandidateProfile } from "./candidate.model";
 
+const cleanupUnusedResume = async (userId: string, resumePublicId?: string) => {
+  if (!resumePublicId) return;
+
+  const ApplicationModel = mongoose.models.Application;
+  const isUsedInApplication = ApplicationModel
+    ? Boolean(
+        await ApplicationModel.exists({
+          candidateId: userId,
+          resumePublicId,
+        })
+      )
+    : false;
+
+  if (!isUsedInApplication) {
+    await deletePrivatePdfFromCloudinary(resumePublicId);
+  }
+};
+
 const formatProfileResponse = (
   profile: ICandidateProfile & { resumePublicId?: string; resumeUrl?: string }
 ) => {
@@ -115,25 +133,32 @@ const uploadResume = async (userId: string, file?: Express.Multer.File) => {
     throw error;
   }
 
-  if (existingProfile?.resumePublicId) {
-    const ApplicationModel = mongoose.models.Application;
-    const isUsedInApplication = ApplicationModel
-      ? Boolean(
-          await ApplicationModel.exists({
-            candidateId: userId,
-            resumePublicId: existingProfile.resumePublicId,
-          })
-        )
-      : false;
-
-    if (!isUsedInApplication) {
-      await deletePrivatePdfFromCloudinary(existingProfile.resumePublicId);
-    }
-  }
+  await cleanupUnusedResume(userId, existingProfile?.resumePublicId);
 
   return {
     hasResume: true,
     updatedAt: updatedProfile?.updatedAt,
+  };
+};
+
+const deleteMyResume = async (userId: string) => {
+  const profile = await CandidateProfile.findOne({ userId })
+    .select("+resumePublicId")
+    .lean();
+
+  if (!profile?.resumePublicId) {
+    throw new AppError(httpStatus.NOT_FOUND, "Resume not found.");
+  }
+
+  await CandidateProfile.updateOne(
+    { userId },
+    { $set: { resumePublicId: "", resumeUrl: "" } }
+  );
+
+  await cleanupUnusedResume(userId, profile.resumePublicId);
+
+  return {
+    hasResume: false,
   };
 };
 
@@ -156,5 +181,6 @@ export const CandidateServices = {
   getMyProfile,
   upsertMyProfile,
   uploadResume,
+  deleteMyResume,
   getMyResumeSignedUrl,
 };

@@ -1,5 +1,11 @@
 import { model, Schema } from "mongoose";
-import { IJob, JobStatus, JobType, WorkMode } from "./job.interface";
+import {
+  IJob,
+  JobModerationStatus,
+  JobStatus,
+  JobType,
+  WorkMode,
+} from "./job.interface";
 
 const jobSalarySchema = new Schema(
   {
@@ -73,6 +79,23 @@ const jobSchema = new Schema<IJob>(
       enum: Object.values(JobStatus),
       default: JobStatus.DRAFT,
     },
+    moderationStatus: {
+      type: String,
+      enum: Object.values(JobModerationStatus),
+      default: JobModerationStatus.ACTIVE,
+    },
+    moderationReason: {
+      type: String,
+      default: "",
+      trim: true,
+    },
+    moderatedBy: {
+      type: Schema.Types.ObjectId,
+      ref: "User",
+    },
+    moderatedAt: {
+      type: Date,
+    },
     deadline: {
       type: Date,
       required: true,
@@ -90,6 +113,7 @@ const jobSchema = new Schema<IJob>(
 );
 
 jobSchema.index({ status: 1, createdAt: -1 });
+jobSchema.index({ moderationStatus: 1, status: 1, createdAt: -1 });
 jobSchema.index({ companyId: 1 });
 jobSchema.index({ title: "text", description: "text", skills: "text" });
 

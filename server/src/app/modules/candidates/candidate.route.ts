@@ -34,4 +34,10 @@ router.get(
   CandidateController.getMyResumeSignedUrl
 );
 
+router.delete(
+  "/resume",
+  checkAuth(Role.CANDIDATE),
+  CandidateController.deleteMyResume
+);
+
 export const candidateRoutes = router;

@@ -1,3 +1,7 @@
+import {
+  deleteImageByPublicId,
+  deleteImageFromCloudinary,
+} from "../../config/cloudinary.config";
 import AppError from "../../errorHelpers/appError";
 import { IUser, Role } from "./user.interface";
 import { User } from "./user.model";
@@ -11,7 +15,19 @@ const RESTRICTED_PROFILE_FIELDS = [
   "accountStatus",
   "isEmailVerified",
   "email",
+  "avatarPublicId",
+  "coverImagePublicId",
 ] as const;
+
+const cleanupCloudinaryImage = async (publicId?: string, url?: string) => {
+  if (publicId) {
+    await deleteImageByPublicId(publicId);
+    return;
+  }
+  if (url) {
+    await deleteImageFromCloudinary(url);
+  }
+};
 
 const createUserService = async (payload: Partial<IUser>) => {
   const { name, username, email, password, phone, role } = payload;
@@ -62,9 +78,17 @@ const updateProfile = async (
   avatar?: Express.Multer.File,
   coverImage?: Express.Multer.File
 ) => {
-  const user = await User.findById(userId);
+  const user = await User.findById(userId).select(
+    "+avatarPublicId +coverImagePublicId"
+  );
 
   if (!user) {
+    await Promise.all([
+      avatar?.filename ? deleteImageByPublicId(avatar.filename) : undefined,
+      coverImage?.filename
+        ? deleteImageByPublicId(coverImage.filename)
+        : undefined,
+    ]);
     throw new AppError(httpStatus.NOT_FOUND, "User not Found!!!");
   }
 
@@ -88,20 +112,59 @@ const updateProfile = async (
   if (payload.avatar !== undefined) updateData.avatar = payload.avatar;
   if (payload.coverImage !== undefined) updateData.coverImage = payload.coverImage;
 
-  // Cloudinary avatar URL
+  // Cloudinary avatar URL + public_id
   if (avatar) {
     updateData.avatar = avatar.path;
+    updateData.avatarPublicId = avatar.filename;
   }
 
-  // Cloudinary cover image URL
+  // Cloudinary cover image URL + public_id
   if (coverImage) {
     updateData.coverImage = coverImage.path;
+    updateData.coverImagePublicId = coverImage.filename;
   }
 
-  const updatedUser = await User.findByIdAndUpdate(userId, updateData, {
-    new: true,
-    runValidators: true,
-  }).select("-password");
+  let updatedUser;
+  try {
+    updatedUser = await User.findByIdAndUpdate(userId, updateData, {
+      new: true,
+      runValidators: true,
+    }).select("-password");
+  } catch (error) {
+    await Promise.all([
+      avatar?.filename ? deleteImageByPublicId(avatar.filename) : undefined,
+      coverImage?.filename
+        ? deleteImageByPublicId(coverImage.filename)
+        : undefined,
+    ]);
+    throw error;
+  }
+
+  if (avatar) {
+    await cleanupCloudinaryImage(user.avatarPublicId, user.avatar);
+  }
+
+  if (coverImage) {
+    await cleanupCloudinaryImage(user.coverImagePublicId, user.coverImage);
+  }
+
+  return updatedUser;
+};
+
+const deleteAvatar = async (userId: string) => {
+  const user = await User.findById(userId).select("+avatarPublicId");
+
+  if (!user) {
+    throw new AppError(httpStatus.NOT_FOUND, "User not Found!!!");
+  }
+
+  await cleanupCloudinaryImage(user.avatarPublicId, user.avatar);
+
+  const updatedUser = await User.findByIdAndUpdate(
+    userId,
+    { $set: { avatar: "", avatarPublicId: "" } },
+    { new: true }
+  ).select("-password");
 
   return updatedUser;
 };
@@ -111,4 +174,5 @@ export const UserServices = {
   createUserService,
   getMeService,
   updateProfile,
+  deleteAvatar,
 };

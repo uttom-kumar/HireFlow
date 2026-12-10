@@ -27,6 +27,13 @@ const membershipSchema = new Schema<IMembership>(
       enum: Object.values(MembershipStatus),
       default: MembershipStatus.ACTIVE,
     },
+    invitedBy: {
+      type: Schema.Types.ObjectId,
+      ref: "User",
+    },
+    joinedAt: {
+      type: Date,
+    },
   },
   {
     timestamps: true,
@@ -35,5 +42,6 @@ const membershipSchema = new Schema<IMembership>(
 );
 
 membershipSchema.index({ companyId: 1, userId: 1 }, { unique: true });
+membershipSchema.index({ userId: 1, status: 1 });
 
 export const Membership = model<IMembership>("Membership", membershipSchema);

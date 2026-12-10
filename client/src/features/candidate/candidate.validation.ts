@@ -6,6 +6,14 @@ import type {
 } from "@/types/candidate.types";
 
 export const MAX_RESUME_SIZE_BYTES = 5 * 1024 * 1024; // 5MB
+export const MAX_AVATAR_SIZE_BYTES = 2 * 1024 * 1024; // 2MB
+export const MAX_RAW_AVATAR_SIZE_BYTES = 10 * 1024 * 1024; // 10MB before crop
+const ALLOWED_IMAGE_TYPES = new Set([
+  "image/jpeg",
+  "image/jpg",
+  "image/png",
+  "image/webp",
+]);
 
 const optionalHttpUrlSchema = z
   .string()
@@ -190,6 +198,30 @@ export function validateResumeFile(file: File): string | null {
 
   if (file.size > MAX_RESUME_SIZE_BYTES) {
     return "CV file size must be 5MB or smaller.";
+  }
+
+  return null;
+}
+
+export function validateAvatarSelection(file: File): string | null {
+  if (!ALLOWED_IMAGE_TYPES.has(file.type.toLowerCase())) {
+    return "Only JPEG, JPG, PNG, and WEBP image files are allowed.";
+  }
+
+  if (file.size > MAX_RAW_AVATAR_SIZE_BYTES) {
+    return "Selected image must be 10MB or smaller before cropping.";
+  }
+
+  return null;
+}
+
+export function validateAvatarFile(file: File): string | null {
+  if (!ALLOWED_IMAGE_TYPES.has(file.type.toLowerCase())) {
+    return "Only JPEG, JPG, PNG, and WEBP image files are allowed.";
+  }
+
+  if (file.size > MAX_AVATAR_SIZE_BYTES) {
+    return "Profile image size must be 2MB or smaller.";
   }
 
   return null;

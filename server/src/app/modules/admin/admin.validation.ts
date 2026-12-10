@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { VerifyStatus } from "../companies/company.interface";
+import { JobModerationStatus } from "../jobs/job.interface";
 import { AccountStatus } from "../users/user.interface";
 
 export const verifyCompanyZodSchema = z
@@ -28,3 +29,32 @@ export const updateUserStatusZodSchema = z.object({
     message: "Account status must be either ACTIVE or BLOCKED.",
   }),
 });
+
+export const moderateJobZodSchema = z
+  .object({
+    moderationStatus: z.enum(
+      [JobModerationStatus.ACTIVE, JobModerationStatus.HIDDEN],
+      {
+        message: "Moderation status must be either ACTIVE or HIDDEN.",
+      }
+    ),
+    moderationReason: z
+      .string({ message: "Moderation reason must be a string." })
+      .trim()
+      .max(500, {
+        message: "Moderation reason cannot exceed 500 characters.",
+      })
+      .optional(),
+  })
+  .superRefine((data, ctx) => {
+    if (
+      data.moderationStatus === JobModerationStatus.HIDDEN &&
+      !data.moderationReason
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["moderationReason"],
+        message: "Moderation reason is required when hiding a job.",
+      });
+    }
+  });

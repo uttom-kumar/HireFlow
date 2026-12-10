@@ -28,6 +28,17 @@ cloudinary.config({
 //   }
 // };
 
+export const deleteImageByPublicId = async (publicId: string) => {
+  try {
+    if (!publicId) return;
+    await cloudinary.uploader.destroy(publicId, {
+      resource_type: "image",
+    });
+  } catch (error: any) {
+    console.log("Cloudinary image deletion error:", error);
+  }
+};
+
 export const deleteImageFromCloudinary = async (url: string) => {
   try {
     const parts = url.split("/upload/");

@@ -32,7 +32,6 @@ const EMPLOYER_NAV: DashboardNavItem[] = [
     label: "Team",
     href: "/employer/team",
     icon: <Users className="h-4 w-4" />,
-    badge: "Soon",
   },
 ];
 

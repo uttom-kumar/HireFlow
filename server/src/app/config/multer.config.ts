@@ -66,24 +66,28 @@ const IMAGE_MIME_TYPES = [
   "image/webp",
 ];
 
-export const companyLogoUpload = multer({
-  storage,
-  limits: {
-    fileSize: 2 * 1024 * 1024,
-  },
-  fileFilter: (_req, file, cb) => {
-    if (IMAGE_MIME_TYPES.includes(file.mimetype)) {
-      cb(null, true);
-    } else {
-      cb(
-        new AppError(
-          httpStatus.BAD_REQUEST,
-          "Only JPEG, JPG, PNG, and WEBP image files are allowed."
-        )
-      );
-    }
-  },
-});
+const createImageUpload = (maxSizeBytes = 2 * 1024 * 1024) =>
+  multer({
+    storage,
+    limits: {
+      fileSize: maxSizeBytes,
+    },
+    fileFilter: (_req, file, cb) => {
+      if (IMAGE_MIME_TYPES.includes(file.mimetype)) {
+        cb(null, true);
+      } else {
+        cb(
+          new AppError(
+            httpStatus.BAD_REQUEST,
+            "Only JPEG, JPG, PNG, and WEBP image files are allowed."
+          )
+        );
+      }
+    },
+  });
+
+export const companyLogoUpload = createImageUpload();
+export const profileImageUpload = createImageUpload();
 
 export const resumeUpload = multer({
   storage: multer.memoryStorage(),

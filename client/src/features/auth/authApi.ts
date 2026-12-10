@@ -97,6 +97,24 @@ export const authApi = baseApi.injectEndpoints({
       invalidatesTags: ["User"],
     }),
 
+    deleteAvatar: builder.mutation<ApiResponse<IUser>, void>({
+      query: () => ({
+        url: "/user/avatar",
+        method: "DELETE",
+      }),
+      async onQueryStarted(_arg, { dispatch, queryFulfilled }) {
+        try {
+          const { data } = await queryFulfilled;
+          if (data.data) {
+            dispatch(setUser(data.data));
+          }
+        } catch {
+          // Handled by caller
+        }
+      },
+      invalidatesTags: ["User"],
+    }),
+
     changePassword: builder.mutation<ApiResponse<null>, ChangePasswordRequest>({
       query: (body) => ({
         url: "/auth/change-password",
@@ -141,6 +159,7 @@ export const {
   useGetMeQuery,
   useLazyGetMeQuery,
   useUpdateProfileMutation,
+  useDeleteAvatarMutation,
   useChangePasswordMutation,
   useSendOtpMutation,
   useVerifyOtpMutation,

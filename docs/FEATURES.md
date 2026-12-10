@@ -49,6 +49,33 @@
 - [ ] Job details e company info ar Apply button (login na thakle login e pathay)
 - [ ] `/jobs?search=` e special character dile crash kore na
 
+## Phase 2D: Admin job moderation
+**Rules**
+- Shudhu SUPER_ADMIN job moderate (`ACTIVE` / `HIDDEN`) korbe
+- `HIDDEN` korte gele `moderationReason` dite hobe
+- `HIDDEN` job public `/jobs`, `/jobs/:id`, `/companies/:slug`, saved list, ar apply e dekha/apply kora jabe na
+- `HIDDEN` job employer abar `PUBLISHED` korte parbe na (admin `ACTIVE` kore restore na kora porjonto)
+
+**Acceptance**
+- [ ] Admin `/admin/jobs` e status (`DRAFT` / `PUBLISHED` / `CLOSED`), moderationStatus (`ACTIVE` / `HIDDEN`), ar search filter kaj kore
+- [ ] Hide korte gele reason chara submit hoy na
+- [ ] Hide korle public job list/details/company profile theke job gayeb hoy
+- [ ] Hidden job employer abar publish korte gele 403/error dey
+- [ ] Restore (`ACTIVE`) korle PUBLISHED job abar public hoy
+
+## Phase 2E: Employer team
+**Rules**
+- Shudhu company `OWNER` recruiter invite (`POST /companies/:id/members`) o member remove/revoke (`DELETE /companies/:id/members/:memberId`) korte parbe
+- Shudhu registered `EMPLOYER` account invite kora jabe (`CANDIDATE`/`SUPER_ADMIN` hole 400); nijeke invite kora jabe na; already company owner/active member hole 409
+- Invited user accept korle `ACTIVE` `RECRUITER` hoye company-r jobs o applicants manage korte parbe, kintu company update (`PATCH /companies/:id`), job delete (`DELETE /jobs/:id`), ar team invite/remove korte parbe na (`403`)
+- Decline korle ba owner remove korle membership delete hobe (access sathe sathe bondho)
+
+**Acceptance**
+- [ ] Owner team e valid EMPLOYER invite korle `INVITED` dekhay, CANDIDATE email dile 400
+- [ ] Invited employer `/employer/team` e invitation dekhe ACCEPT/DECLINE korte pare
+- [ ] Accept korar por recruiter `/employer/jobs` o applicants manage korte pare, kintu company edit / job delete / team invite/remove korte gele 403 / disabled
+- [ ] Owner member remove korle recruiter-er company access sathe sathe bondho hoy
+
 ## Edge cases (test korbe)
 - Login chara protected API -> 401
 - Ekta role r API onno role dile -> 403

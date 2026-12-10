@@ -9,6 +9,9 @@ import {
   sanitizeSearchQuery,
 } from "../../utility/queryHelper";
 import { getSavedJobIdSet } from "../../utility/savedJobHelper";
+import { JobModerationStatus } from "../jobs/job.interface";
+import { Role } from "../users/user.interface";
+import { User } from "../users/user.model";
 import { ICompany, VerifyStatus } from "./company.interface";
 import { Company } from "./company.model";
 import { CompanyRole, MembershipStatus } from "./membership.interface";
@@ -92,6 +95,7 @@ const createCompany = async (
       userId,
       role: CompanyRole.OWNER,
       status: MembershipStatus.ACTIVE,
+      joinedAt: new Date(),
     });
   } catch (error) {
     await Company.deleteOne({ _id: company._id });
@@ -102,33 +106,10 @@ const createCompany = async (
   return company;
 };
 
-const getMyCompany = async (userId: string) => {
-  const membership = await Membership.findOne({
-    userId,
-    status: MembershipStatus.ACTIVE,
-  }).lean();
-
-  const company = membership
-    ? await Company.findById(membership.companyId)
-    : await Company.findOne({ ownerId: userId });
-
-  if (!company) {
-    throw new AppError(httpStatus.NOT_FOUND, "Company not found.");
-  }
-
-  return company;
-};
-
-const updateCompany = async (
-  companyId: string,
-  userId: string,
-  payload: Partial<ICompany>,
-  logoFile?: Express.Multer.File
-) => {
+const ensureOwnerAccess = async (companyId: string, userId: string) => {
   const company = await Company.findById(companyId);
 
   if (!company) {
-    await cleanupUploadedLogo(logoFile);
     throw new AppError(httpStatus.NOT_FOUND, "Company not found.");
   }
 
@@ -140,11 +121,55 @@ const updateCompany = async (
   });
 
   if (!isOwnerMembership && company.ownerId.toString() !== userId) {
-    await cleanupUploadedLogo(logoFile);
     throw new AppError(
       httpStatus.FORBIDDEN,
-      "You are not permitted to update this company."
+      "Only the company owner can perform this action."
     );
+  }
+
+  return company;
+};
+
+const getMyCompany = async (userId: string) => {
+  const membership = await Membership.findOne({
+    userId,
+    status: MembershipStatus.ACTIVE,
+  }).lean();
+
+  if (membership) {
+    const company = await Company.findById(membership.companyId).lean();
+    if (!company) {
+      throw new AppError(httpStatus.NOT_FOUND, "Company not found.");
+    }
+    return {
+      ...company,
+      myRole: membership.role,
+    };
+  }
+
+  const ownedCompany = await Company.findOne({ ownerId: userId }).lean();
+  if (!ownedCompany) {
+    throw new AppError(httpStatus.NOT_FOUND, "Company not found.");
+  }
+
+  return {
+    ...ownedCompany,
+    myRole: CompanyRole.OWNER,
+  };
+};
+
+const updateCompany = async (
+  companyId: string,
+  userId: string,
+  payload: Partial<ICompany>,
+  logoFile?: Express.Multer.File
+) => {
+  let company;
+  try {
+    company = await ensureOwnerAccess(companyId, userId);
+  } catch (error) {
+    await cleanupUploadedLogo(logoFile);
+    throw error;
   }
 
   const updateData: Partial<ICompany> = {};
@@ -198,6 +223,7 @@ const getCompanyBySlug = async (
     const openJobFilter = {
       companyId: company._id,
       status: "PUBLISHED",
+      moderationStatus: { $ne: JobModerationStatus.HIDDEN },
       deadline: { $gt: new Date() },
     };
 
@@ -277,10 +303,224 @@ const getApprovedCompanies = async (query: Record<string, unknown>) => {
   };
 };
 
+const getCompanyMembers = async (userId: string) => {
+  const activeMembership = await Membership.findOne({
+    userId,
+    status: MembershipStatus.ACTIVE,
+  }).lean();
+
+  const companyId = activeMembership
+    ? activeMembership.companyId
+    : (await Company.findOne({ ownerId: userId }).select("_id").lean())?._id;
+
+  if (!companyId) {
+    throw new AppError(httpStatus.NOT_FOUND, "Company not found.");
+  }
+
+  const members = await Membership.find({ companyId })
+    .populate("userId", "name email username avatar role")
+    .populate("invitedBy", "name email")
+    .sort({ role: 1, createdAt: 1 })
+    .lean();
+
+  return members;
+};
+
+const inviteMember = async (
+  companyId: string,
+  ownerUserId: string,
+  payload: { email: string; role?: CompanyRole }
+) => {
+  const company = await ensureOwnerAccess(companyId, ownerUserId);
+  const normalizedEmail = payload.email.trim().toLowerCase();
+
+  const targetUser = await User.findOne({
+    email: normalizedEmail,
+    isDeleted: false,
+  })
+    .select("name email username avatar role accountStatus")
+    .lean();
+
+  if (!targetUser) {
+    throw new AppError(
+      httpStatus.NOT_FOUND,
+      "No registered account found with this email."
+    );
+  }
+
+  if (targetUser._id.toString() === ownerUserId) {
+    throw new AppError(
+      httpStatus.BAD_REQUEST,
+      "You cannot invite yourself to your own company."
+    );
+  }
+
+  if (targetUser.role !== Role.EMPLOYER) {
+    throw new AppError(
+      httpStatus.BAD_REQUEST,
+      "Only EMPLOYER accounts can be invited as company recruiters."
+    );
+  }
+
+  const existingSameCompany = await Membership.findOne({
+    companyId: company._id,
+    userId: targetUser._id,
+  }).lean();
+
+  if (existingSameCompany) {
+    throw new AppError(
+      httpStatus.CONFLICT,
+      existingSameCompany.status === MembershipStatus.ACTIVE
+        ? "This user is already an active member of your company."
+        : "An invitation has already been sent to this user."
+    );
+  }
+
+  const [ownsOtherCompany, activeInOtherCompany] = await Promise.all([
+    Company.exists({ ownerId: targetUser._id }),
+    Membership.exists({
+      userId: targetUser._id,
+      status: MembershipStatus.ACTIVE,
+    }),
+  ]);
+
+  if (ownsOtherCompany || activeInOtherCompany) {
+    throw new AppError(
+      httpStatus.CONFLICT,
+      "This employer already belongs to another company."
+    );
+  }
+
+  const membership = await Membership.create({
+    companyId: company._id,
+    userId: targetUser._id,
+    role: payload.role ?? CompanyRole.RECRUITER,
+    status: MembershipStatus.INVITED,
+    invitedBy: ownerUserId,
+  });
+
+  await membership.populate([
+    { path: "userId", select: "name email username avatar role" },
+    { path: "invitedBy", select: "name email" },
+  ]);
+
+  return membership;
+};
+
+const removeMember = async (
+  companyId: string,
+  memberId: string,
+  ownerUserId: string
+) => {
+  const company = await ensureOwnerAccess(companyId, ownerUserId);
+
+  const membership = await Membership.findOne({
+    _id: memberId,
+    companyId: company._id,
+  });
+
+  if (!membership) {
+    throw new AppError(httpStatus.NOT_FOUND, "Team member not found.");
+  }
+
+  if (
+    membership.role === CompanyRole.OWNER ||
+    membership.userId.toString() === ownerUserId
+  ) {
+    throw new AppError(
+      httpStatus.BAD_REQUEST,
+      "Company owner cannot be removed."
+    );
+  }
+
+  await Membership.deleteOne({ _id: membership._id });
+
+  return null;
+};
+
+const getMyInvitations = async (userId: string) => {
+  const invitations = await Membership.find({
+    userId,
+    status: MembershipStatus.INVITED,
+  })
+    .populate("companyId", "name slug logo industry location verifyStatus")
+    .populate("invitedBy", "name email")
+    .sort({ createdAt: -1 })
+    .lean();
+
+  return invitations;
+};
+
+const respondToInvitation = async (
+  membershipId: string,
+  userId: string,
+  action: "ACCEPT" | "DECLINE"
+) => {
+  const membership = await Membership.findById(membershipId);
+
+  if (!membership) {
+    throw new AppError(httpStatus.NOT_FOUND, "Invitation not found.");
+  }
+
+  if (membership.userId.toString() !== userId) {
+    throw new AppError(
+      httpStatus.FORBIDDEN,
+      "You are not permitted to respond to this invitation."
+    );
+  }
+
+  if (membership.status !== MembershipStatus.INVITED) {
+    throw new AppError(
+      httpStatus.BAD_REQUEST,
+      "This invitation has already been processed."
+    );
+  }
+
+  if (action === "DECLINE") {
+    await Membership.deleteOne({ _id: membership._id });
+    return { status: "DECLINED" as const };
+  }
+
+  const [ownsCompany, activeElsewhere] = await Promise.all([
+    Company.exists({ ownerId: userId }),
+    Membership.exists({
+      userId,
+      status: MembershipStatus.ACTIVE,
+      _id: { $ne: membership._id },
+    }),
+  ]);
+
+  if (ownsCompany || activeElsewhere) {
+    throw new AppError(
+      httpStatus.CONFLICT,
+      "You already belong to an active company."
+    );
+  }
+
+  membership.status = MembershipStatus.ACTIVE;
+  membership.joinedAt = new Date();
+  await membership.save();
+
+  await membership.populate([
+    {
+      path: "companyId",
+      select: "name slug logo industry location verifyStatus",
+    },
+    { path: "invitedBy", select: "name email" },
+  ]);
+
+  return membership;
+};
+
 export const CompanyServices = {
   createCompany,
   getMyCompany,
   updateCompany,
   getCompanyBySlug,
   getApprovedCompanies,
+  getCompanyMembers,
+  inviteMember,
+  removeMember,
+  getMyInvitations,
+  respondToInvitation,
 };

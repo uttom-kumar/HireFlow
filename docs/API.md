@@ -27,17 +27,22 @@ Status code: 200 OK, 201 Created, 400 Bad request/validation, 401 Login nei, 403
 | POST | `/auth/password-reset` | Public | email, resetToken, newPassword, confirmPassword | token ekbar use |
 | POST | `/auth/change-password` | Login | oldPassword, newPassword | |
 | GET | `/user/getme` | Login | | password hash thakbe na |
-| PATCH | `/user/update-profile` | Login | name, username, phone, bio; files: avatar, coverImage (multipart) | role, status, email bodlano jabe na |
+| PATCH | `/user/update-profile` | Login | name, username, phone, bio; files: avatar, coverImage (multipart, image only, max 2MB) | role, status, email bodlano jabe na; purono image Cloudinary ID diye delete hoy |
+| DELETE | `/user/avatar` | Login | | nijer profile image Cloudinary ID diye delete kore |
 
 ## 2. Companies (Phase 2)
 | Method | Path | Access | Body / Query | Note |
 |---|---|---|---|---|
 | POST | `/companies` | EMPLOYER | name, website?, industry?, size?, location?, about?; logo (file) | ekjon employer ekta company. Creator = OWNER, verifyStatus = PENDING |
-| GET | `/companies/me` | EMPLOYER | | nijer company + verifyStatus |
+| GET | `/companies/me` | EMPLOYER | | nijer company + verifyStatus + `myRole` (OWNER / RECRUITER) |
 | PATCH | `/companies/:id` | OWNER | same fields | onno company hole 403 |
 | GET | `/companies/:slug` | Public | | shudhu APPROVED company, sathe `openJobCount` o `openJobs` (max 20, newest, PUBLISHED + deadline future, salary sanitized, `CANDIDATE` hole `isSaved`; private field chara) |
 | GET | `/companies` | Public | page, limit, search | shudhu APPROVED |
-| POST | `/companies/:id/members` | OWNER | email, role=RECRUITER | Phase 4 e |
+| GET | `/companies/me/members` | EMPLOYER (member) | | nijer company r team member list |
+| POST | `/companies/:id/members` | OWNER | email, role=RECRUITER | shudhu EMPLOYER account invite kora jabe; status = INVITED |
+| DELETE | `/companies/:id/members/:memberId` | OWNER | | invite revoke ba recruiter remove (owner nije noy) |
+| GET | `/companies/invitations/me` | EMPLOYER | | nijer pending (`INVITED`) company invitations |
+| PATCH | `/companies/invitations/:id/respond` | EMPLOYER | action: ACCEPT / DECLINE | ACCEPT korle `ACTIVE` + `joinedAt`; DECLINE korle delete |
 
 ## 3. Jobs (Phase 2)
 | Method | Path | Access | Body / Query | Note |
@@ -57,6 +62,8 @@ Status code: 200 OK, 201 Created, 400 Bad request/validation, 401 Login nei, 403
 | PATCH | `/admin/companies/:id/verify` | SUPER_ADMIN | status: APPROVED / REJECTED, rejectReason? (REJECTED e dorkar) |
 | GET | `/admin/users` | SUPER_ADMIN | page, limit, role, search |
 | PATCH | `/admin/users/:id/status` | SUPER_ADMIN | accountStatus: ACTIVE / BLOCKED |
+| GET | `/admin/jobs` | SUPER_ADMIN | page, limit, status, moderationStatus (ACTIVE / HIDDEN), search |
+| PATCH | `/admin/jobs/:id/moderate` | SUPER_ADMIN | moderationStatus: ACTIVE / HIDDEN, moderationReason? (HIDDEN e dorkar) |
 
 ## 5. Candidate profile (Phase 3)
 | Method | Path | Access | Body | Note |
@@ -65,6 +72,7 @@ Status code: 200 OK, 201 Created, 400 Bad request/validation, 401 Login nei, 403
 | PUT | `/candidate/profile` | CANDIDATE | headline, summary, skills[], experience[], education[], location, expectedSalary, links | upsert |
 | POST | `/candidate/resume` | CANDIDATE | file: resume (multipart) | PDF only, max 5MB, purono CV replace |
 | GET | `/candidate/resume` | CANDIDATE | | nijer CV er short-lived signed link |
+| DELETE | `/candidate/resume` | CANDIDATE | | profile theke CV clear ar unused hole Cloudinary ID diye delete |
 
 ## 6. Applications (Phase 3)
 | Method | Path | Access | Body / Query | Note |

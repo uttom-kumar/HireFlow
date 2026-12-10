@@ -401,9 +401,18 @@ export default function EmployerJobsPage() {
                 </TableHeader>
                 <TableBody>
                   {jobs.map((job) => {
+                    const isHiddenByAdmin = job.moderationStatus === "HIDDEN";
                     const canPublish = job.status !== "PUBLISHED";
                     const canClose = job.status === "PUBLISHED";
-                    const canDelete = job.status === "DRAFT";
+                    const canDelete =
+                      job.status === "DRAFT" && company?.myRole !== "RECRUITER";
+                    const isPublishBlocked =
+                      !isCompanyApproved || isHiddenByAdmin;
+                    const blockReason = isHiddenByAdmin
+                      ? job.moderationReason
+                        ? `Hidden by admin: ${job.moderationReason}`
+                        : "Hidden by admin moderation"
+                      : publishDisabledReason;
 
                     return (
                       <TableRow key={job._id}>
@@ -427,12 +436,22 @@ export default function EmployerJobsPage() {
                             {formatDeadline(job.deadline)}
                           </div>
                         </TableCell>
-                        <TableCell>
-                          <StatusBadge status={job.status} />
-                          {canPublish && !isCompanyApproved && (
-                            <p className="mt-1 text-xs text-muted-foreground">
-                              {publishDisabledReason}
+                        <TableCell className="max-w-xs whitespace-normal">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <StatusBadge status={job.status} />
+                            {isHiddenByAdmin && <StatusBadge status="HIDDEN" />}
+                          </div>
+                          {isHiddenByAdmin ? (
+                            <p className="mt-1 text-xs text-destructive">
+                              {blockReason}
                             </p>
+                          ) : (
+                            canPublish &&
+                            !isCompanyApproved && (
+                              <p className="mt-1 text-xs text-muted-foreground">
+                                {publishDisabledReason}
+                              </p>
+                            )
                           )}
                         </TableCell>
                         <TableCell>
@@ -473,12 +492,8 @@ export default function EmployerJobsPage() {
                               <Button
                                 size="sm"
                                 variant="default"
-                                disabled={!isCompanyApproved || isMutating}
-                                title={
-                                  !isCompanyApproved
-                                    ? publishDisabledReason
-                                    : undefined
-                                }
+                                disabled={isPublishBlocked || isMutating}
+                                title={isPublishBlocked ? blockReason : undefined}
                                 onClick={() =>
                                   setPendingAction({ kind: "PUBLISH", job })
                                 }
@@ -527,9 +542,17 @@ export default function EmployerJobsPage() {
 
           <div className="grid gap-3 md:hidden">
             {jobs.map((job) => {
+              const isHiddenByAdmin = job.moderationStatus === "HIDDEN";
               const canPublish = job.status !== "PUBLISHED";
               const canClose = job.status === "PUBLISHED";
-              const canDelete = job.status === "DRAFT";
+              const canDelete =
+                job.status === "DRAFT" && company?.myRole !== "RECRUITER";
+              const isPublishBlocked = !isCompanyApproved || isHiddenByAdmin;
+              const blockReason = isHiddenByAdmin
+                ? job.moderationReason
+                  ? `Hidden by admin: ${job.moderationReason}`
+                  : "Hidden by admin moderation"
+                : publishDisabledReason;
 
               return (
                 <Card key={job._id}>
@@ -542,7 +565,10 @@ export default function EmployerJobsPage() {
                           {WORK_MODE_LABELS[job.workMode] ?? job.workMode}
                         </CardDescription>
                       </div>
-                      <StatusBadge status={job.status} />
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <StatusBadge status={job.status} />
+                        {isHiddenByAdmin && <StatusBadge status="HIDDEN" />}
+                      </div>
                     </div>
                   </CardHeader>
                   <CardContent className="space-y-3 text-sm">
@@ -559,10 +585,17 @@ export default function EmployerJobsPage() {
                       </span>
                     </div>
 
-                    {canPublish && !isCompanyApproved && (
-                      <p className="text-xs text-muted-foreground">
-                        {publishDisabledReason}
+                    {isHiddenByAdmin ? (
+                      <p className="rounded-md bg-destructive/10 p-2 text-xs text-destructive">
+                        {blockReason}
                       </p>
+                    ) : (
+                      canPublish &&
+                      !isCompanyApproved && (
+                        <p className="text-xs text-muted-foreground">
+                          {publishDisabledReason}
+                        </p>
+                      )
                     )}
 
                     <div className="flex flex-wrap gap-2 pt-1">
@@ -596,7 +629,8 @@ export default function EmployerJobsPage() {
                         <Button
                           size="sm"
                           variant="default"
-                          disabled={!isCompanyApproved || isMutating}
+                          disabled={isPublishBlocked || isMutating}
+                          title={isPublishBlocked ? blockReason : undefined}
                           onClick={() =>
                             setPendingAction({ kind: "PUBLISH", job })
                           }

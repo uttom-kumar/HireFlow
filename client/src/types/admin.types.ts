@@ -1,6 +1,12 @@
 import type { ApiResponse } from "@/types/api.types";
 import type { AccountStatus, IUser, Role } from "@/types/auth.types";
 import type { ICompany, VerifyStatus } from "@/types/company.types";
+import type {
+  IJob,
+  JobCompanySummary,
+  JobModerationStatus,
+  JobStatus,
+} from "@/types/job.types";
 
 export interface PaginationMeta {
   page: number;
@@ -48,4 +54,33 @@ export interface GetAdminUsersQuery {
 export interface UpdateUserStatusPayload {
   id: string;
   accountStatus: Extract<AccountStatus, "ACTIVE" | "BLOCKED">;
+}
+
+export interface AdminJobUserSummary {
+  _id: string;
+  name?: string;
+  email?: string;
+  username?: string;
+}
+
+export interface AdminJobItem
+  extends Omit<IJob, "companyId" | "createdBy" | "moderatedBy"> {
+  companyId: JobCompanySummary | string;
+  createdBy: AdminJobUserSummary | string;
+  moderatedBy?: AdminJobUserSummary | string;
+  moderationStatus: JobModerationStatus;
+}
+
+export interface GetAdminJobsQuery {
+  page?: number;
+  limit?: number;
+  status?: JobStatus;
+  moderationStatus?: JobModerationStatus;
+  search?: string;
+}
+
+export interface ModerateJobPayload {
+  id: string;
+  moderationStatus: JobModerationStatus;
+  moderationReason?: string;
 }

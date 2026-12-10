@@ -7,6 +7,8 @@ import { Role } from "../users/user.interface";
 import { CompanyController } from "./company.controller";
 import {
   createCompanyZodSchema,
+  inviteMemberZodSchema,
+  respondInvitationZodSchema,
   updateCompanyZodSchema,
 } from "./company.validation";
 
@@ -21,6 +23,38 @@ router.post(
 );
 
 router.get("/me", checkAuth(Role.EMPLOYER), CompanyController.getMyCompany);
+
+router.get(
+  "/me/members",
+  checkAuth(Role.EMPLOYER),
+  CompanyController.getCompanyMembers
+);
+
+router.get(
+  "/invitations/me",
+  checkAuth(Role.EMPLOYER),
+  CompanyController.getMyInvitations
+);
+
+router.patch(
+  "/invitations/:id/respond",
+  checkAuth(Role.EMPLOYER),
+  validateRequest(respondInvitationZodSchema),
+  CompanyController.respondToInvitation
+);
+
+router.post(
+  "/:id/members",
+  checkAuth(Role.EMPLOYER),
+  validateRequest(inviteMemberZodSchema),
+  CompanyController.inviteMember
+);
+
+router.delete(
+  "/:id/members/:memberId",
+  checkAuth(Role.EMPLOYER),
+  CompanyController.removeMember
+);
 
 router.patch(
   "/:id",

@@ -17,7 +17,9 @@ const userSchema = new Schema<IUser>(
     phone: { type: String },
 
     avatar: { type: String, default: "" },
+    avatarPublicId: { type: String, default: "", select: false },
     coverImage: { type: String, default: "" },
+    coverImagePublicId: { type: String, default: "", select: false },
 
     bio: { type: String, default: "" },
 
@@ -44,6 +46,8 @@ const userSchema = new Schema<IUser>(
     toJSON: {
       transform(_doc, ret: Record<string, unknown>) {
         delete ret.password;
+        delete ret.avatarPublicId;
+        delete ret.coverImagePublicId;
         return ret;
       },
     },

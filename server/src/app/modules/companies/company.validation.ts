@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { CompanyRole } from "./membership.interface";
 
 const websiteSchema = z.union([
   z.literal(""),
@@ -34,4 +35,23 @@ export const createCompanyZodSchema = z.object(companyFields);
 export const updateCompanyZodSchema = z.object({
   ...companyFields,
   name: companyFields.name.optional(),
+});
+
+export const inviteMemberZodSchema = z.object({
+  email: z
+    .string({ message: "Email must be a string." })
+    .trim()
+    .email({ message: "Please provide a valid email address." })
+    .toLowerCase(),
+  role: z
+    .enum([CompanyRole.RECRUITER], {
+      message: "Only RECRUITER role can be invited.",
+    })
+    .default(CompanyRole.RECRUITER),
+});
+
+export const respondInvitationZodSchema = z.object({
+  action: z.enum(["ACCEPT", "DECLINE"], {
+    message: "Action must be either ACCEPT or DECLINE.",
+  }),
 });

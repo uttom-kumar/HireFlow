@@ -51,6 +51,17 @@ export const candidateApi = baseApi.injectEndpoints({
       }),
       keepUnusedDataFor: 0,
     }),
+
+    deleteCandidateResume: builder.mutation<
+      ApiResponse<{ hasResume: boolean }>,
+      void
+    >({
+      query: () => ({
+        url: "/candidate/resume",
+        method: "DELETE",
+      }),
+      invalidatesTags: ["CandidateProfile"],
+    }),
   }),
 });
 
@@ -58,5 +69,6 @@ export const {
   useGetMyCandidateProfileQuery,
   useUpsertCandidateProfileMutation,
   useUploadCandidateResumeMutation,
+  useDeleteCandidateResumeMutation,
   useLazyGetMyResumeSignedUrlQuery,
 } = candidateApi;

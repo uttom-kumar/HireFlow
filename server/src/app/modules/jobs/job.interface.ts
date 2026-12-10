@@ -19,6 +19,11 @@ export enum JobStatus {
   CLOSED = "CLOSED",
 }
 
+export enum JobModerationStatus {
+  ACTIVE = "ACTIVE",
+  HIDDEN = "HIDDEN",
+}
+
 export interface IJobSalary {
   min?: number;
   max?: number;
@@ -40,6 +45,10 @@ export interface IJob {
   experienceLevel: string;
   openings: number;
   status: JobStatus;
+  moderationStatus?: JobModerationStatus;
+  moderationReason?: string;
+  moderatedBy?: Types.ObjectId;
+  moderatedAt?: Date;
   deadline: Date;
   viewCount: number;
   createdAt?: Date;

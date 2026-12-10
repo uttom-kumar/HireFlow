@@ -1,6 +1,12 @@
 "use client";
 
-import { AlertCircle, ArrowRight, Building2, Users } from "lucide-react";
+import {
+  AlertCircle,
+  ArrowRight,
+  Briefcase,
+  Building2,
+  Users,
+} from "lucide-react";
 import Link from "next/link";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -14,6 +20,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   useGetAdminCompaniesQuery,
+  useGetAdminJobsQuery,
   useGetAdminUsersQuery,
 } from "@/features/admin/adminApi";
 import { getApiErrorMessage } from "@/lib/apiClient";
@@ -40,8 +47,20 @@ export default function AdminDashboardPage() {
     limit: 1,
   });
 
+  const {
+    data: jobsRes,
+    isLoading: isJobsLoading,
+    isError: isJobsError,
+    error: jobsError,
+  } = useGetAdminJobsQuery({
+    page: 1,
+    limit: 1,
+    moderationStatus: "HIDDEN",
+  });
+
   const pendingCompaniesCount = pendingCompaniesRes?.meta?.total ?? 0;
   const totalUsersCount = usersRes?.meta?.total ?? 0;
+  const hiddenJobsCount = jobsRes?.meta?.total ?? 0;
 
   return (
     <div className="space-y-6">
@@ -55,13 +74,13 @@ export default function AdminDashboardPage() {
         </p>
       </div>
 
-      {(isCompaniesError || isUsersError) && (
+      {(isCompaniesError || isUsersError || isJobsError) && (
         <Alert variant="destructive">
           <AlertCircle className="size-4" />
           <AlertTitle>Some metrics could not be loaded</AlertTitle>
           <AlertDescription>
             {getApiErrorMessage(
-              companiesError ?? usersError,
+              companiesError ?? usersError ?? jobsError,
               "Unable to fetch admin overview statistics."
             )}
           </AlertDescription>
@@ -121,11 +140,26 @@ export default function AdminDashboardPage() {
 
         <Card>
           <CardHeader className="pb-2">
-            <CardDescription>Jobs Moderation</CardDescription>
-            <CardTitle className="text-3xl font-bold">—</CardTitle>
+            <CardDescription>Hidden Jobs</CardDescription>
+            {isJobsLoading ? (
+              <Skeleton className="h-8 w-16" />
+            ) : (
+              <CardTitle className="text-3xl font-bold">
+                {hiddenJobsCount}
+              </CardTitle>
+            )}
           </CardHeader>
-          <CardContent className="text-xs text-muted-foreground">
-            Job moderation queue will connect in Phase 4
+          <CardContent className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+            <span>Jobs hidden via moderation</span>
+            <Button
+              variant="link"
+              size="xs"
+              nativeButton={false}
+              render={<Link href="/admin/jobs" />}
+            >
+              Moderate
+              <ArrowRight className="size-3" />
+            </Button>
           </CardContent>
         </Card>
       </div>
@@ -153,6 +187,14 @@ export default function AdminDashboardPage() {
           >
             <Users className="size-4" />
             Manage Platform Users
+          </Button>
+          <Button
+            variant="outline"
+            nativeButton={false}
+            render={<Link href="/admin/jobs" />}
+          >
+            <Briefcase className="size-4" />
+            Moderate Jobs
           </Button>
         </CardContent>
       </Card>

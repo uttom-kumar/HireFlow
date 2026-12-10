@@ -7,6 +7,8 @@ export const baseApi = createApi({
   tagTypes: [
     "User",
     "Company",
+    "CompanyTeam",
+    "CompanyInvitation",
     "Job",
     "Application",
     "Notification",

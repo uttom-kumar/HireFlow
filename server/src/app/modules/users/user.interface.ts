@@ -21,7 +21,9 @@ export interface IUser {
   password: string;
   phone?: string;
   avatar?: string;
+  avatarPublicId?: string;
   coverImage?: string;
+  coverImagePublicId?: string;
   bio?: string;
   role: Role;
 

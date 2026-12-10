@@ -32,7 +32,6 @@ const ADMIN_NAV: DashboardNavItem[] = [
     label: "Jobs Moderation",
     href: "/admin/jobs",
     icon: <Briefcase className="h-4 w-4" />,
-    badge: "Soon",
   },
 ];
 

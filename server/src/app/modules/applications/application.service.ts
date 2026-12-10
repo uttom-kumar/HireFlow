@@ -8,7 +8,7 @@ import { VerifyStatus } from "../companies/company.interface";
 import { Company } from "../companies/company.model";
 import { MembershipStatus } from "../companies/membership.interface";
 import { Membership } from "../companies/membership.model";
-import { JobStatus } from "../jobs/job.interface";
+import { JobModerationStatus, JobStatus } from "../jobs/job.interface";
 import { Job } from "../jobs/job.model";
 import { ApplicationStage, IApplication } from "./application.interface";
 import { Application } from "./application.model";
@@ -104,7 +104,7 @@ const applyToJob = async (
   }
 
   const job = await Job.findById(jobId).lean();
-  if (!job) {
+  if (!job || job.moderationStatus === JobModerationStatus.HIDDEN) {
     throw new AppError(httpStatus.NOT_FOUND, "Job not found.");
   }
 
@@ -245,7 +245,7 @@ const getJobApplications = async (
   query: Record<string, unknown>
 ) => {
   const job = await Job.findById(jobId).lean();
-  if (!job) {
+  if (!job || job.moderationStatus === JobModerationStatus.HIDDEN) {
     throw new AppError(httpStatus.NOT_FOUND, "Job not found.");
   }
 
@@ -430,19 +430,25 @@ const getApplicationResumeSignedUrl = async (
 const getSavedJobs = async (userId: string, query: Record<string, unknown>) => {
   const { page, limit, skip } = parsePagination(query);
 
-  const draftJobIds = await Job.find({ status: JobStatus.DRAFT }).distinct(
-    "_id"
-  );
+  const excludedJobIds = await Job.find({
+    $or: [
+      { status: JobStatus.DRAFT },
+      { moderationStatus: JobModerationStatus.HIDDEN },
+    ],
+  }).distinct("_id");
   const filter: Record<string, unknown> = { userId };
-  if (draftJobIds.length > 0) {
-    filter.jobId = { $nin: draftJobIds };
+  if (excludedJobIds.length > 0) {
+    filter.jobId = { $nin: excludedJobIds };
   }
 
   const [savedJobs, total] = await Promise.all([
     SavedJob.find(filter)
       .populate({
         path: "jobId",
-        match: { status: { $ne: JobStatus.DRAFT } },
+        match: {
+          status: { $ne: JobStatus.DRAFT },
+          moderationStatus: { $ne: JobModerationStatus.HIDDEN },
+        },
         select:
           "title type workMode location status deadline salary experienceLevel skills companyId",
         populate: {
@@ -494,7 +500,11 @@ const getSavedJobs = async (userId: string, query: Record<string, unknown>) => {
 
 const saveJob = async (userId: string, jobId: string) => {
   const job = await Job.findById(jobId).lean();
-  if (!job || job.status === JobStatus.DRAFT) {
+  if (
+    !job ||
+    job.status === JobStatus.DRAFT ||
+    job.moderationStatus === JobModerationStatus.HIDDEN
+  ) {
     throw new AppError(httpStatus.NOT_FOUND, "Job not found.");
   }
 

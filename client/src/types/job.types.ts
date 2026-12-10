@@ -5,6 +5,7 @@ import type { VerifyStatus } from "@/types/company.types";
 export type JobType = "FULL_TIME" | "PART_TIME" | "CONTRACT" | "INTERNSHIP";
 export type WorkMode = "ONSITE" | "REMOTE" | "HYBRID";
 export type JobStatus = "DRAFT" | "PUBLISHED" | "CLOSED";
+export type JobModerationStatus = "ACTIVE" | "HIDDEN";
 
 export interface IJobSalary {
   min?: number;
@@ -37,6 +38,10 @@ export interface IJob {
   experienceLevel: string;
   openings: number;
   status: JobStatus;
+  moderationStatus?: JobModerationStatus;
+  moderationReason?: string;
+  moderatedBy?: string | { _id: string; name?: string; email?: string };
+  moderatedAt?: string;
   deadline: string;
   viewCount: number;
   hasApplied?: boolean;

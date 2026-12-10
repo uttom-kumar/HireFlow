@@ -12,7 +12,14 @@ import { VerifyStatus } from "../companies/company.interface";
 import { Company } from "../companies/company.model";
 import { CompanyRole, MembershipStatus } from "../companies/membership.interface";
 import { Membership } from "../companies/membership.model";
-import { IJob, JobStatus, JobType, WorkMode } from "./job.interface";
+import {
+  IJob,
+  JobModerationStatus,
+  JobStatus,
+  JobType,
+  WorkMode,
+} from "./job.interface";
+import { Role } from "../users/user.interface";
 import { Job } from "./job.model";
 import { JobView } from "./jobView.model";
 
@@ -128,6 +135,7 @@ const getPublicJobs = async (
   const filter: Record<string, unknown> = {
     companyId: { $in: approvedCompanyIds },
     status: JobStatus.PUBLISHED,
+    moderationStatus: { $ne: JobModerationStatus.HIDDEN },
     deadline: { $gt: new Date() },
   };
 
@@ -276,6 +284,15 @@ const getJobById = async (
         })
       )
     : false;
+  const isAdmin = userRole === Role.SUPER_ADMIN;
+
+  if (
+    job.moderationStatus === JobModerationStatus.HIDDEN &&
+    !isCompanyMember &&
+    !isAdmin
+  ) {
+    throw new AppError(httpStatus.NOT_FOUND, "Job not found.");
+  }
 
   const getViewerContext = async (): Promise<{
     hasApplied?: boolean;
@@ -309,7 +326,7 @@ const getJobById = async (
   };
 
   if (job.status === JobStatus.DRAFT) {
-    if (!isCompanyMember) {
+    if (!isCompanyMember && !isAdmin) {
       throw new AppError(httpStatus.NOT_FOUND, "Job not found.");
     }
     const viewerContext = await getViewerContext();
@@ -318,7 +335,7 @@ const getJobById = async (
 
   if (job.status === JobStatus.PUBLISHED) {
     const [shouldIncrementView, viewerContext] = await Promise.all([
-      isCompanyMember
+      isCompanyMember || isAdmin
         ? Promise.resolve(false)
         : recordUniqueJobView(job._id, viewerKey),
       getViewerContext(),
@@ -340,12 +357,13 @@ const getJobById = async (
       resultJob = updatedJob;
     }
 
-    const safeJob = isCompanyMember ? resultJob : sanitizePublicJob(resultJob);
+    const safeJob =
+      isCompanyMember || isAdmin ? resultJob : sanitizePublicJob(resultJob);
     return viewerContext ? { ...safeJob, ...viewerContext } : safeJob;
   }
 
   const [safeJob, viewerContext] = await Promise.all([
-    Promise.resolve(isCompanyMember ? job : sanitizePublicJob(job)),
+    Promise.resolve(isCompanyMember || isAdmin ? job : sanitizePublicJob(job)),
     getViewerContext(),
   ]);
 
@@ -418,6 +436,15 @@ const updateJobStatus = async (
   await getActiveMembership(userId, job.companyId.toString());
 
   if (status === JobStatus.PUBLISHED) {
+    if (job.moderationStatus === JobModerationStatus.HIDDEN) {
+      throw new AppError(
+        httpStatus.FORBIDDEN,
+        job.moderationReason
+          ? `This job cannot be published because it was hidden by admin moderation: ${job.moderationReason}`
+          : "This job cannot be published because it was hidden by admin moderation."
+      );
+    }
+
     const company = await Company.findById(job.companyId).lean();
     if (!company || company.verifyStatus !== VerifyStatus.APPROVED) {
       throw new AppError(

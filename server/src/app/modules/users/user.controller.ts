@@ -50,7 +50,19 @@ const updateProfile = catchAsyncHandler(async (req: Request, res: Response) => {
   sendResponse(res, {
     statusCode: httpStatus.OK,
     success: true,
-    message: "User Read Successfully",
+    message: "User profile updated successfully",
+    data: user,
+  });
+});
+
+const deleteAvatar = catchAsyncHandler(async (req: Request, res: Response) => {
+  const decodedToken = req.user as JwtPayload;
+  const user = await UserServices.deleteAvatar(decodedToken.userId);
+
+  sendResponse(res, {
+    statusCode: httpStatus.OK,
+    success: true,
+    message: "Profile image deleted successfully",
     data: user,
   });
 });
@@ -59,4 +71,5 @@ export const UserController = {
   createUser,
   getMe,
   updateProfile,
+  deleteAvatar,
 };

@@ -7,7 +7,7 @@ Ekhon `Role` enum e `USER`, `SUPER_ADMIN` ache. Bodle koro: `CANDIDATE`, `EMPLOY
 Register e `SUPER_ADMIN` choose kora jabe na.
 
 ## 1. users (existing)
-name, slug, username (unique), email (unique), password (hash, select:false), phone, avatar, coverImage, bio,
+name, slug, username (unique), email (unique), password (hash, select:false), phone, avatar, avatarPublicId (select:false), coverImage, coverImagePublicId (select:false), bio,
 role, isEmailVerified, isBanned, isDeleted, accountStatus (ACTIVE | INACTIVE | BLOCKED), lastLoginAt
 
 ## 2. otps (existing)
@@ -37,8 +37,8 @@ email, otp, isVerified, resetTokenHash, attempts (number, default 0), expAt (TTL
 | rejectReason | String | |
 
 ## 5. memberships
-companyId, userId, role (OWNER | RECRUITER), status (INVITED | ACTIVE).
-Unique index: companyId + userId.
+companyId, userId, role (OWNER | RECRUITER), status (INVITED | ACTIVE), invitedBy (ObjectId -> users), joinedAt (Date).
+Unique index: companyId + userId. Index: userId + status.
 
 ## 6. jobs
 | Field | Type | Note |
@@ -54,10 +54,14 @@ Unique index: companyId + userId.
 | experienceLevel | String | |
 | openings | Number | |
 | status | DRAFT / PUBLISHED / CLOSED | |
+| moderationStatus | ACTIVE / HIDDEN | default ACTIVE |
+| moderationReason | String | HIDDEN hole required |
+| moderatedBy | ObjectId -> users | |
+| moderatedAt | Date | |
 | deadline | Date | |
 | viewCount | Number | |
 
-Index: status + createdAt, text index (title, description, skills), companyId.
+Index: status + createdAt, moderationStatus + status + createdAt, text index (title, description, skills), companyId.
 
 ## 7. applications
 | Field | Type | Note |

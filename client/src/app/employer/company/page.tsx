@@ -7,11 +7,18 @@ import {
   Building2,
   CheckCircle2,
   Clock,
+  ExternalLink,
+  Mail,
+  MapPin,
   Plus,
   RefreshCw,
+  ShieldCheck,
+  Users,
 } from "lucide-react";
+import Link from "next/link";
 import { StatusBadge } from "@/components/shared/StatusBadge";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -21,9 +28,13 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useGetMyCompanyQuery } from "@/features/company/companyApi";
+import {
+  useGetMyCompanyQuery,
+  useGetMyInvitationsQuery,
+} from "@/features/company/companyApi";
 import { CompanyForm } from "@/features/company/components/CompanyForm";
 import { getApiErrorMessage } from "@/lib/apiClient";
+import { getSafeHttpUrl } from "@/lib/utils";
 
 export default function EmployerCompanyPage() {
   const { data, isLoading, isError, error, refetch } = useGetMyCompanyQuery();
@@ -32,6 +43,11 @@ export default function EmployerCompanyPage() {
   const statusCode = (error as FetchBaseQueryError | undefined)?.status;
   const isNotCreated = isError && statusCode === 404;
   const company = data?.data;
+
+  const { data: invitationsRes } = useGetMyInvitationsQuery(undefined, {
+    skip: isLoading || Boolean(company),
+  });
+  const pendingInvitesCount = invitationsRes?.data?.length ?? 0;
 
   if (isLoading) {
     return (
@@ -76,6 +92,29 @@ export default function EmployerCompanyPage() {
             jobs.
           </p>
         </div>
+
+        {pendingInvitesCount > 0 && (
+          <Alert>
+            <Mail className="size-4" />
+            <AlertTitle>Pending Team Invitation</AlertTitle>
+            <AlertDescription className="mt-1 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+              <span>
+                You have {pendingInvitesCount} pending recruiter{" "}
+                {pendingInvitesCount === 1 ? "invitation" : "invitations"}.
+                Accept an invitation instead of creating a new company.
+              </span>
+              <Button
+                variant="outline"
+                size="sm"
+                nativeButton={false}
+                render={<Link href="/employer/team" />}
+              >
+                <Users className="size-3.5" />
+                View Invitations
+              </Button>
+            </AlertDescription>
+          </Alert>
+        )}
 
         {!showCreateForm ? (
           <Card>
@@ -157,10 +196,72 @@ export default function EmployerCompanyPage() {
         </Alert>
       )}
 
-      <CompanyForm
-        key={`${company._id}-${company.updatedAt ?? ""}`}
-        company={company}
-      />
+      {company.myRole === "RECRUITER" ? (
+        <div className="space-y-4">
+          <Alert>
+            <ShieldCheck className="size-4" />
+            <AlertTitle>Recruiter View (Read-only)</AlertTitle>
+            <AlertDescription>
+              You belong to this company as a Recruiter. Only the company Owner
+              can update company profile details.
+            </AlertDescription>
+          </Alert>
+
+          <Card>
+            <CardHeader className="flex flex-row items-center gap-4">
+              <Avatar className="size-14 shrink-0">
+                {getSafeHttpUrl(company.logo) && (
+                  <AvatarImage
+                    src={getSafeHttpUrl(company.logo) ?? undefined}
+                    alt={company.name}
+                  />
+                )}
+                <AvatarFallback>
+                  {company.name.slice(0, 2).toUpperCase()}
+                </AvatarFallback>
+              </Avatar>
+              <div>
+                <CardTitle className="text-lg">{company.name}</CardTitle>
+                <CardDescription>
+                  {[company.industry, company.size].filter(Boolean).join(" • ") ||
+                    "Company Profile"}
+                </CardDescription>
+              </div>
+            </CardHeader>
+            <CardContent className="space-y-3 text-sm">
+              {company.location && (
+                <div className="inline-flex items-center gap-1.5 text-muted-foreground">
+                  <MapPin className="size-4" />
+                  <span>{company.location}</span>
+                </div>
+              )}
+              {getSafeHttpUrl(company.website) && (
+                <div>
+                  <a
+                    href={getSafeHttpUrl(company.website) ?? undefined}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 text-primary hover:underline"
+                  >
+                    {company.website}
+                    <ExternalLink className="size-3.5" />
+                  </a>
+                </div>
+              )}
+              {company.about && (
+                <p className="whitespace-pre-line text-foreground">
+                  {company.about}
+                </p>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+      ) : (
+        <CompanyForm
+          key={`${company._id}-${company.updatedAt ?? ""}`}
+          company={company}
+        />
+      )}
     </div>
   );
 }

@@ -1,9 +1,12 @@
 import { baseApi } from "@/store/api/baseApi";
 import type {
   AdminCompanyItem,
+  AdminJobItem,
   AdminUserItem,
   GetAdminCompaniesQuery,
+  GetAdminJobsQuery,
   GetAdminUsersQuery,
+  ModerateJobPayload,
   PaginatedApiResponse,
   UpdateUserStatusPayload,
   VerifyCompanyPayload,
@@ -115,6 +118,51 @@ export const adminApi = baseApi.injectEndpoints({
         { type: "AdminUsers", id: "LIST" },
       ],
     }),
+
+    getAdminJobs: builder.query<
+      PaginatedApiResponse<AdminJobItem[]>,
+      GetAdminJobsQuery | void
+    >({
+      query: (params) => {
+        const queryString = buildQueryString({
+          page: params?.page,
+          limit: params?.limit,
+          status: params?.status,
+          moderationStatus: params?.moderationStatus,
+          search: params?.search,
+        });
+        return {
+          url: `/admin/jobs${queryString}`,
+          method: "GET",
+        };
+      },
+      providesTags: (result) =>
+        result?.data
+          ? [
+              ...result.data.map(({ _id }) => ({
+                type: "Job" as const,
+                id: _id,
+              })),
+              { type: "Job" as const, id: "ADMIN_LIST" },
+            ]
+          : [{ type: "Job" as const, id: "ADMIN_LIST" }],
+    }),
+
+    moderateJob: builder.mutation<ApiResponse<AdminJobItem>, ModerateJobPayload>({
+      query: ({ id, moderationStatus, moderationReason }) => ({
+        url: `/admin/jobs/${id}/moderate`,
+        method: "PATCH",
+        body: {
+          moderationStatus,
+          ...(moderationReason ? { moderationReason } : {}),
+        },
+      }),
+      invalidatesTags: (_result, _error, { id }) => [
+        { type: "Job", id },
+        { type: "Job", id: "ADMIN_LIST" },
+        "Job",
+      ],
+    }),
   }),
 });
 
@@ -123,4 +171,6 @@ export const {
   useVerifyCompanyMutation,
   useGetAdminUsersQuery,
   useUpdateUserStatusMutation,
+  useGetAdminJobsQuery,
+  useModerateJobMutation,
 } = adminApi;

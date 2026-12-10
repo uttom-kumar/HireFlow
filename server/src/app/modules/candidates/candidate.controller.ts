@@ -65,9 +65,24 @@ const getMyResumeSignedUrl = catchAsyncHandler(
   }
 );
 
+const deleteMyResume = catchAsyncHandler(
+  async (req: Request, res: Response) => {
+    const decodedToken = req.user as JwtPayload;
+    const result = await CandidateServices.deleteMyResume(decodedToken.userId);
+
+    sendResponse(res, {
+      statusCode: httpStatus.OK,
+      success: true,
+      message: "Resume deleted successfully.",
+      data: result,
+    });
+  }
+);
+
 export const CandidateController = {
   getMyProfile,
   upsertMyProfile,
   uploadResume,
+  deleteMyResume,
   getMyResumeSignedUrl,
 };

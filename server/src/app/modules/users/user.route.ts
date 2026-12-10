@@ -1,6 +1,6 @@
 import express from "express";
 import { UserController } from "./user.controller";
-import { multerUpload } from "../../config/multer.config";
+import { profileImageUpload } from "../../config/multer.config";
 import { validateRequest } from "../../middleware/validateRequest";
 import { createUserZodSchema, updateUserZodSchema } from "./user.validation";
 import { Role } from "./user.interface";
@@ -18,7 +18,7 @@ router.get("/getme", checkAuth(...Object.values(Role)), UserController.getMe);
 router.patch(
   "/update-profile",
   checkAuth(...Object.values(Role)),
-  multerUpload.fields([
+  profileImageUpload.fields([
     {
       name: "avatar",
       maxCount: 1,
@@ -30,6 +30,12 @@ router.patch(
   ]),
   validateRequest(updateUserZodSchema),
   UserController.updateProfile
+);
+
+router.delete(
+  "/avatar",
+  checkAuth(...Object.values(Role)),
+  UserController.deleteAvatar
 );
 
 export const userRoutes = router;

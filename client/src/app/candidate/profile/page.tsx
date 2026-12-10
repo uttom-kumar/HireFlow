@@ -26,6 +26,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { calculateProfileCompletion } from "@/features/candidate/candidate.validation";
 import { useGetMyCandidateProfileQuery } from "@/features/candidate/candidateApi";
 import { CandidateProfileForm } from "@/features/candidate/components/CandidateProfileForm";
+import { ProfileAvatarCard } from "@/features/candidate/components/ProfileAvatarCard";
 import { ResumeUploadCard } from "@/features/candidate/components/ResumeUploadCard";
 import { getApiErrorMessage } from "@/lib/apiClient";
 
@@ -168,6 +169,8 @@ export default function CandidateProfilePage() {
           </AlertDescription>
         </Alert>
       )}
+
+      <ProfileAvatarCard />
 
       <ResumeUploadCard hasResume={Boolean(profile.hasResume)} />
 

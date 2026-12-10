@@ -16,6 +16,8 @@ export interface IMembership {
   userId: Types.ObjectId;
   role: CompanyRole;
   status: MembershipStatus;
+  invitedBy?: Types.ObjectId;
+  joinedAt?: Date;
   createdAt?: Date;
   updatedAt?: Date;
 }

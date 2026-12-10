@@ -67,9 +67,41 @@ const updateUserStatus = catchAsyncHandler(
   }
 );
 
+const getAdminJobs = catchAsyncHandler(async (req: Request, res: Response) => {
+  const result = await AdminServices.getAdminJobs(
+    req.query as Record<string, unknown>
+  );
+
+  sendResponse(res, {
+    statusCode: httpStatus.OK,
+    success: true,
+    message: "Jobs retrieved successfully.",
+    data: result.jobs,
+    meta: result.meta,
+  });
+});
+
+const moderateJob = catchAsyncHandler(async (req: Request, res: Response) => {
+  const decodedToken = req.user as JwtPayload;
+  const job = await AdminServices.moderateJob(
+    req.params.id as string,
+    decodedToken.userId,
+    req.body
+  );
+
+  sendResponse(res, {
+    statusCode: httpStatus.OK,
+    success: true,
+    message: `Job ${req.body.moderationStatus === "HIDDEN" ? "hidden" : "restored"} successfully.`,
+    data: job,
+  });
+});
+
 export const AdminController = {
   getAdminCompanies,
   verifyCompany,
   getAdminUsers,
   updateUserStatus,
+  getAdminJobs,
+  moderateJob,
 };

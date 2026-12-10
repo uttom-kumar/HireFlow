@@ -1,4 +1,5 @@
 import httpStatus from "http-status-codes";
+import { Types } from "mongoose";
 import AppError from "../../errorHelpers/appError";
 import {
   buildMeta,
@@ -8,6 +9,8 @@ import {
 } from "../../utility/queryHelper";
 import { VerifyStatus } from "../companies/company.interface";
 import { Company } from "../companies/company.model";
+import { JobModerationStatus, JobStatus } from "../jobs/job.interface";
+import { Job } from "../jobs/job.model";
 import { AccountStatus, Role } from "../users/user.interface";
 import { User } from "../users/user.model";
 
@@ -126,9 +129,116 @@ const updateUserStatus = async (
   return updatedUser;
 };
 
+const getAdminJobs = async (query: Record<string, unknown>) => {
+  const { page, limit, skip } = parsePagination(query);
+  const filter: Record<string, unknown> = {};
+
+  if (typeof query.status === "string" && query.status.trim()) {
+    const status = query.status.trim().toUpperCase() as JobStatus;
+    if (!Object.values(JobStatus).includes(status)) {
+      throw new AppError(httpStatus.BAD_REQUEST, "Invalid job status filter.");
+    }
+    filter.status = status;
+  }
+
+  if (
+    typeof query.moderationStatus === "string" &&
+    query.moderationStatus.trim()
+  ) {
+    const moderationStatus = query.moderationStatus
+      .trim()
+      .toUpperCase() as JobModerationStatus;
+    if (!Object.values(JobModerationStatus).includes(moderationStatus)) {
+      throw new AppError(
+        httpStatus.BAD_REQUEST,
+        "Invalid moderationStatus filter."
+      );
+    }
+
+    filter.moderationStatus =
+      moderationStatus === JobModerationStatus.ACTIVE
+        ? { $ne: JobModerationStatus.HIDDEN }
+        : JobModerationStatus.HIDDEN;
+  }
+
+  const rawSearch = sanitizeSearchQuery(query.search);
+  if (rawSearch) {
+    const safeRegex = new RegExp(escapeRegex(rawSearch), "i");
+    const matchingCompanyIds = await Company.find({ name: safeRegex }).distinct(
+      "_id"
+    );
+    filter.$or = [
+      { title: safeRegex },
+      { location: safeRegex },
+      { skills: safeRegex },
+      ...(matchingCompanyIds.length > 0
+        ? [{ companyId: { $in: matchingCompanyIds } }]
+        : []),
+    ];
+  }
+
+  const [jobs, total] = await Promise.all([
+    Job.find(filter)
+      .populate("companyId", "name slug logo verifyStatus location industry")
+      .populate("createdBy", "name email username")
+      .populate("moderatedBy", "name email")
+      .sort({ createdAt: -1 })
+      .skip(skip)
+      .limit(limit)
+      .lean(),
+    Job.countDocuments(filter),
+  ]);
+
+  return {
+    jobs: jobs.map((job) => ({
+      ...job,
+      moderationStatus: job.moderationStatus ?? JobModerationStatus.ACTIVE,
+    })),
+    meta: buildMeta(page, limit, total),
+  };
+};
+
+const moderateJob = async (
+  jobId: string,
+  adminUserId: string,
+  payload: {
+    moderationStatus: JobModerationStatus;
+    moderationReason?: string;
+  }
+) => {
+  const job = await Job.findById(jobId);
+
+  if (!job) {
+    throw new AppError(httpStatus.NOT_FOUND, "Job not found.");
+  }
+
+  job.moderationStatus = payload.moderationStatus;
+  job.moderationReason =
+    payload.moderationStatus === JobModerationStatus.HIDDEN
+      ? (payload.moderationReason ?? "")
+      : "";
+  job.moderatedBy = new Types.ObjectId(adminUserId);
+  job.moderatedAt = new Date();
+
+  await job.save();
+
+  await job.populate([
+    {
+      path: "companyId",
+      select: "name slug logo verifyStatus location industry",
+    },
+    { path: "createdBy", select: "name email username" },
+    { path: "moderatedBy", select: "name email" },
+  ]);
+
+  return job;
+};
+
 export const AdminServices = {
   getAdminCompanies,
   verifyCompany,
   getAdminUsers,
   updateUserStatus,
+  getAdminJobs,
+  moderateJob,
 };
