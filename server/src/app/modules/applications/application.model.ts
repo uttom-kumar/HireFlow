@@ -106,6 +106,9 @@ const applicationSchema = new Schema<IApplication>(
 
 applicationSchema.index({ jobId: 1, candidateId: 1 }, { unique: true });
 applicationSchema.index({ candidateId: 1, createdAt: -1 });
+applicationSchema.index({ companyId: 1, createdAt: -1 });
+applicationSchema.index({ companyId: 1, stage: 1 });
+applicationSchema.index({ companyId: 1, jobId: 1 });
 
 export const Application = model<IApplication>(
   "Application",

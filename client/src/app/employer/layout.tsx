@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  BarChart3,
   Briefcase,
   Building2,
   LayoutDashboard,
@@ -32,6 +33,11 @@ const EMPLOYER_NAV: DashboardNavItem[] = [
     label: "Team",
     href: "/employer/team",
     icon: <Users className="h-4 w-4" />,
+  },
+  {
+    label: "Analytics",
+    href: "/employer/analytics",
+    icon: <BarChart3 className="h-4 w-4" />,
   },
 ];
 

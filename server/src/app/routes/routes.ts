@@ -7,6 +7,7 @@ import { jobRoutes } from "../modules/jobs/job.route";
 import { candidateRoutes } from "../modules/candidates/candidate.route";
 import { applicationRoutes } from "../modules/applications/application.route";
 import { savedJobRoutes } from "../modules/applications/savedJob.route";
+import { analyticsRoutes } from "../modules/analytics/analytics.route";
 import { interviewRoutes } from "../modules/interviews/interview.route";
 import { notificationRoutes } from "../modules/notifications/notification.route";
 
@@ -52,6 +53,10 @@ const moduleRoutes = [
   {
     path: "/interviews",
     route: interviewRoutes,
+  },
+  {
+    path: "/analytics",
+    route: analyticsRoutes,
   },
 ];
 

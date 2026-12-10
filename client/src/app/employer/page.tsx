@@ -1,7 +1,7 @@
 "use client";
 
 import type { FetchBaseQueryError } from "@reduxjs/toolkit/query";
-import { Briefcase, Building2, Plus } from "lucide-react";
+import { BarChart3, Briefcase, Building2, Plus } from "lucide-react";
 import Link from "next/link";
 import { DashboardOverview } from "@/components/shared/DashboardOverview";
 import { Button } from "@/components/ui/button";
@@ -105,6 +105,14 @@ export default function EmployerDashboardPage() {
                 >
                   <Plus className="size-4" />
                   <span>Post New Job</span>
+                </Button>
+                <Button
+                  variant="outline"
+                  nativeButton={false}
+                  render={<Link href="/employer/analytics" />}
+                >
+                  <BarChart3 className="size-4" />
+                  <span>View Analytics</span>
                 </Button>
               </>
             )}

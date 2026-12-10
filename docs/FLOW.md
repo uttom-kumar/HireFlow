@@ -41,6 +41,7 @@
 | Applicants | `/employer/jobs/[id]/applicants` |
 | Pipeline | `/employer/jobs/[id]/pipeline` |
 | Team | `/employer/team` |
+| Analytics | `/employer/analytics` |
 
 ## 4. Admin journey
 | Page | Route |

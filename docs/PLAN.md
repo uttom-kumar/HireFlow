@@ -135,7 +135,7 @@ Prottek module: `interface → model → validation → service → controller �
 - [☑️] Apply, tracking, hiring pipeline
 
 ### Phase 4: Real-time (week 7-8)
-- [ ] Notification, email queue, chat, interview schedule
+- [☑️] Notification, email queue, chat, interview schedule
 
 ### Phase 5: Pro (week 9-10)
 - [ ] Analytics, AI match score, payment

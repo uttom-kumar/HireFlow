@@ -112,3 +112,28 @@
 - Ek sathe duto apply request -> ekta-i hobe (unique index)
 - Apply er por candidate CV bodlale purono application er CV bodlay na
 - Job close howar por application stage bodlano jay
+
+
+Phase 5A: Employer analytics
+
+Rules
+
+Owner ar Recruiter duijon-i nijer company r analytics dekhe, onno company r na
+Funnel application history theke gona, current stage theke na
+Range: 7d / 30d / 90d, default 30d
+Data na thakle empty state, error na
+
+Acceptance
+
+[ ] /employer/analytics e stat card: jobs, views, applications, interviews, hired
+[ ] Line chart: applicationsOverTime, khali din 0 diye
+[ ] Funnel chart: Applied -> Screening -> Interview -> Offer -> Hired, REJECTED/WITHDRAWN alada
+[ ] Job wise table, sort (applications/views/conversion), pagination
+[ ] Range change e data bodlay
+[ ] Conversion rate 0 job/0 view e 0 dekhay (NaN/Infinity na)
+[ ] Onno company r data response e nei (2 company diye test)
+[ ] CANDIDATE /employer/analytics e 403, logout e login
+[ ] Phone e chart horizontal scroll chara dekha jay
+[ ] Integration test: funnel history theke gone, permission 403
+
+Optional (pore): /admin/analytics, daily view time-series (alada jobViewStats collection)

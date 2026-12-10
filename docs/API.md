@@ -106,6 +106,11 @@ Status code: 200 OK, 201 Created, 400 Bad request/validation, 401 Login nei, 403
 | PATCH | `/interviews/:id` | EMPLOYER (company member) | scheduledAt?, mode?, link?, location?, note? | shudhu `SCHEDULED` interview reschedule; candidate ke notification |
 | PATCH | `/interviews/:id/status` | EMPLOYER (company member) | status: DONE / CANCELLED, note? | `CANCELLED` hole candidate ke notification |
 
+## 9. Analytics (Phase 5A)
+| Method | Path | Access | Body / Query | Note |
+|---|---|---|---|---|
+| GET | `/analytics/employer` | EMPLOYER (company member) | days? (`7` / `30` / `90`, default `30`), sort? (`applications` / `views` / `conversion`), page?, limit? | company-scoped aggregation: overview, funnel (`history.stage` theke), outcomes (`rejected`/`withdrawn`), `applicationsOverTime`, `jobPerformance` + `jobsMeta` |
+
 ### Stage transition
 APPLIED -> SCREENING / REJECTED
 SCREENING -> INTERVIEW / REJECTED
@@ -119,3 +124,36 @@ Je transition list e nei, 400. Prottek change `history` e `{stage, by, note, at}
 - List API sob jaygay `page` (default 1), `limit` (default 10, max 50)
 - Search/filter value sanitize korbe (regex injection ar NoSQL operator block)
 - Permission check: role + ownership (companyId)
+
+
+8. Analytics (Phase 5A)
+Method	Path	Access	Query	Response
+GET	/analytics/company/overview	Company member (OWNER, RECRUITER)	range = 7d / 30d / 90d (default 30d)	totals, applicationsOverTime, funnel, rates
+GET	/analytics/company/jobs	Company member	range, page, limit, sort (applications / views / conversion / newest)	job wise table
+GET	/analytics/admin/overview	SUPER_ADMIN	range	platform totals (users by role, companies by status, jobs by status, applicationsOverTime)
+
+/analytics/company/overview response:
+
+json
+{
+  "range": "30d",
+  "totals": { "jobs": 0, "publishedJobs": 0, "views": 0, "applications": 0, "interviews": 0, "hired": 0 },
+  "applicationsOverTime": [{ "date": "2026-12-01", "count": 0 }],
+  "funnel": [{ "stage": "APPLIED", "count": 0 }, { "stage": "SCREENING", "count": 0 }],
+  "rates": { "viewToApply": 0, "applyToInterview": 0, "applyToHired": 0 }
+}
+
+/analytics/company/jobs row: { jobId, title, status, views, applications, conversion, stageCounts }.
+
+Rules:
+
+Sob query nijer companyId diye scope, client theke companyId nibe na (membership theke)
+Funnel history theke: ekta application jodi SCREENING e giye pore REJECTED hoy, tobe SCREENING count e dhorbe (shudhu current stage dhorle bhul). REJECTED/WITHDRAWN funnel e na, alada number
+Rate: 0 bhag korle 0 return, NaN/Infinity na
+applicationsOverTime: khali din o 0 diye bhorbe, date UTC (ba Asia/Dhaka, ekta ke fixed rakho)
+Aggregation e index use korbe, response cache chara 1-2 second er moddhe
+Common rules
+Validation Zod diye, error format uporer moto
+List API sob jaygay page (default 1), limit (default 10, max 50)
+Search/filter value sanitize korbe (regex injection ar NoSQL operator block)
+Permission check: role + ownership (companyId)
