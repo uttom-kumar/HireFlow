@@ -6,6 +6,7 @@ const createRateLimiter = (windowMs: number, max: number, message: string) =>
     max,
     standardHeaders: true,
     legacyHeaders: false,
+    skip: () => process.env.DISABLE_RATE_LIMIT === "true",
     message: {
       success: false,
       message,
