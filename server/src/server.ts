@@ -7,7 +7,9 @@ import { seedAdmin } from "./app/utility/seedAdmin";
 import { DB_NAME } from "./constants";
 import dns from "node:dns";
 
-dns.setServers(["8.8.8.8", "8.8.4.4"]);
+if (envVars.DB_URI.startsWith("mongodb+srv://")) {
+  dns.setServers(["8.8.8.8", "8.8.4.4"]);
+}
 
 let server: Server;
 

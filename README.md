@@ -168,7 +168,7 @@ cd server
 npm install
 ```
 
-Create `server/.env` (variables defined in `server/src/app/config/env.ts`; `.env.example` is not yet committed):
+Create `server/.env` from `server/.env.example` (variables defined in `server/src/app/config/env.ts`):
 
 ```env
 PORT=
@@ -204,7 +204,7 @@ cd ../client
 npm install
 ```
 
-Create `client/.env`:
+Create `client/.env` from `client/.env.example`:
 
 ```env
 NEXT_PUBLIC_API_URL=
@@ -216,6 +216,48 @@ Start the frontend development server:
 
 ```bash
 npm run dev
+```
+
+---
+
+## Run with Docker
+
+> **Database Note:** The `mongo` service inside `docker-compose.yml` is strictly for **local development**. Production deployments use **MongoDB Atlas** via `DB_URI`.
+
+### 1. Prepare environment files (never baked into images)
+
+Copy the example templates and fill in your local values:
+
+```bash
+cp server/.env.example server/.env
+cp client/.env.example client/.env
+```
+
+`docker-compose.yml` passes secrets at runtime using `env_file`. By default, the `server` container connects to the local `mongo` container (`mongodb://mongo:27017`). To test against another MongoDB URI (such as Atlas) from Compose, set `DOCKER_DB_URI` when starting.
+
+### 2. Start all services (MongoDB + Server + Client)
+
+```bash
+docker compose up --build
+```
+
+Services start in health-checked dependency order (`mongo` → `server` → `client`):
+- **Frontend:** `http://localhost:3000`
+- **Backend API:** `http://localhost:5000/api/v1`
+- **Healthcheck:** `http://localhost:5000/health`
+- **Local MongoDB:** `mongodb://localhost:27017`
+
+To stop containers (`-v` also deletes local MongoDB volume data):
+
+```bash
+docker compose down
+```
+
+### 3. Build standalone production images (with MongoDB Atlas)
+
+```bash
+docker build -t hireflow-server ./server
+docker build --build-arg NEXT_PUBLIC_API_URL=https://api.yourdomain.com/api/v1 -t hireflow-client ./client
 ```
 
 ---

@@ -1,0 +1,15 @@
+node_modules
+dist
+tests
+coverage
+.git
+.gitignore
+.env
+.env.*
+*.log
+npm-debug.log*
+jest.config.cjs
+.prettierignore
+.prettierrc
+README.md
+vercel.json
