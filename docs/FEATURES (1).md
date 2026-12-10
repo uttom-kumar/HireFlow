@@ -137,3 +137,26 @@ Acceptance
 [ ] Integration test: funnel history theke gone, permission 403
 
 Optional (pore): /admin/analytics, daily view time-series (alada jobViewStats collection)
+
+
+Phase 5B: AI match score (rule-based)
+
+Rules
+
+Shudhu suggestion, kono auto reject/hide/filter nei
+Formula: skills 75 + experience 25, location/nam/lingo/salary use hobe na
+Pure function (calculateMatch(job, profile)), DB chara test kora jay
+Job e skill na thakle score null
+
+Acceptance
+
+[ ] /jobs/[id] e candidate er jonno "Your match: 72%", matched ar missing skill dekhay (Apply er age)
+[ ] Profile e skill na thakle "Skill add korun" hint, score na
+[ ] Apply korle score application e save hoy
+[ ] Employer applicant list e score badge, sort by match score
+[ ] "Suggestion only" label ache, kono candidate hide hoy na
+[ ] Profile bodlale purono application er score bodlay na
+[ ] Alias kaj kore (React.js = react), duplicate skill duibar gona hoy na
+[ ] Onno candidate/onno company score dekhte pare na (403/404)
+[ ] Unit test: full match = 100, no match = 0, alias, khali skill = null, experience step
+[ ] Integration test: apply e score save, permission 403

@@ -5,6 +5,7 @@ import type {
   GetMyCompanyJobsQuery,
   GetPublicJobsQuery,
   IJob,
+  IJobMatchResult,
   PaginatedJobsResponse,
   UpdateJobArgs,
   UpdateJobStatusArgs,
@@ -95,6 +96,14 @@ export const jobApi = baseApi.injectEndpoints({
       providesTags: (_result, _error, id) => [{ type: "Job", id }],
     }),
 
+    getJobMatch: builder.query<ApiResponse<IJobMatchResult>, string>({
+      query: (id) => ({
+        url: `/jobs/${id}/match`,
+        method: "GET",
+      }),
+      providesTags: (_result, _error, id) => [{ type: "JobMatch", id }],
+    }),
+
     createJob: builder.mutation<ApiResponse<IJob>, CreateJobRequest>({
       query: (body) => ({
         url: "/jobs",
@@ -147,6 +156,7 @@ export const {
   useGetPublicJobsQuery,
   useGetMyCompanyJobsQuery,
   useGetJobByIdQuery,
+  useGetJobMatchQuery,
   useCreateJobMutation,
   useUpdateJobMutation,
   useUpdateJobStatusMutation,

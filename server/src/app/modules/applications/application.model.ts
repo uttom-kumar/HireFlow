@@ -46,6 +46,26 @@ const applicationNoteSchema = new Schema(
   { _id: false }
 );
 
+const applicationMatchDetailsSchema = new Schema(
+  {
+    version: { type: Number, required: true },
+    skillScore: { type: Number, default: null },
+    experienceScore: { type: Number, default: null },
+    matchedSkills: { type: [String], default: [] },
+    missingSkills: { type: [String], default: [] },
+    experienceMatched: {
+      type: String,
+      enum: ["MEETS", "ONE_STEP_BELOW", "BELOW", null],
+      default: null,
+    },
+    candidateYears: { type: Number, default: 0 },
+    candidateStep: { type: Number, default: 0 },
+    requiredStep: { type: Number, default: 0 },
+    requiredLevel: { type: String, default: "" },
+  },
+  { _id: false }
+);
+
 const applicationSchema = new Schema<IApplication>(
   {
     jobId: {
@@ -97,6 +117,10 @@ const applicationSchema = new Schema<IApplication>(
       type: Number,
       default: null,
     },
+    matchDetails: {
+      type: applicationMatchDetailsSchema,
+      default: null,
+    },
   },
   {
     timestamps: true,
@@ -105,6 +129,7 @@ const applicationSchema = new Schema<IApplication>(
 );
 
 applicationSchema.index({ jobId: 1, candidateId: 1 }, { unique: true });
+applicationSchema.index({ jobId: 1, matchScore: -1, createdAt: -1 });
 applicationSchema.index({ candidateId: 1, createdAt: -1 });
 applicationSchema.index({ companyId: 1, createdAt: -1 });
 applicationSchema.index({ companyId: 1, stage: 1 });

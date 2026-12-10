@@ -8,6 +8,7 @@ import {
   sanitizeSearchQuery,
 } from "../../utility/queryHelper";
 import { getSavedJobIdSet } from "../../utility/savedJobHelper";
+import { CandidateProfile } from "../candidates/candidate.model";
 import { VerifyStatus } from "../companies/company.interface";
 import { Company } from "../companies/company.model";
 import { CompanyRole, MembershipStatus } from "../companies/membership.interface";
@@ -22,6 +23,7 @@ import {
 import { Role } from "../users/user.interface";
 import { Job } from "./job.model";
 import { JobView } from "./jobView.model";
+import { calculateMatch } from "./match.utils";
 
 const sanitizePublicJob = <T extends { salary?: IJob["salary"] }>(job: T): T => {
   if (!job.salary?.hidden) {
@@ -511,11 +513,32 @@ const deleteJob = async (jobId: string, userId: string) => {
   return null;
 };
 
+const getJobMatch = async (jobId: string, candidateId: string) => {
+  const job = await Job.findById(jobId)
+    .select("skills experienceLevel status moderationStatus")
+    .lean();
+
+  if (
+    !job ||
+    job.moderationStatus === JobModerationStatus.HIDDEN ||
+    job.status === JobStatus.DRAFT
+  ) {
+    throw new AppError(httpStatus.NOT_FOUND, "Job not found.");
+  }
+
+  const profile = await CandidateProfile.findOne({ userId: candidateId })
+    .select("skills experience")
+    .lean();
+
+  return calculateMatch(job, profile);
+};
+
 export const JobServices = {
   createJob,
   getMyCompanyJobs,
   getPublicJobs,
   getJobById,
+  getJobMatch,
   updateJob,
   updateJobStatus,
   deleteJob,

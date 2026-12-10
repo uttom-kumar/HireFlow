@@ -23,6 +23,19 @@ export interface IApplicationNote {
   at: Date;
 }
 
+export interface IApplicationMatchDetails {
+  version: number;
+  skillScore: number | null;
+  experienceScore: number | null;
+  matchedSkills: string[];
+  missingSkills: string[];
+  experienceMatched: "MEETS" | "ONE_STEP_BELOW" | "BELOW" | null;
+  candidateYears: number;
+  candidateStep: number;
+  requiredStep: number;
+  requiredLevel: string;
+}
+
 export interface IApplication {
   _id?: Types.ObjectId;
   jobId: Types.ObjectId;
@@ -34,7 +47,8 @@ export interface IApplication {
   stage: ApplicationStage;
   history: IApplicationHistory[];
   notes: IApplicationNote[];
-  matchScore?: number;
+  matchScore?: number | null;
+  matchDetails?: IApplicationMatchDetails | null;
   createdAt?: Date;
   updatedAt?: Date;
 }

@@ -29,6 +29,8 @@ router.get(
 
 router.get("/", optionalAuth, JobController.getPublicJobs);
 
+router.get("/:id/match", checkAuth(Role.CANDIDATE), JobController.getJobMatch);
+
 router.get("/:id", optionalAuth, JobController.getJobById);
 
 router.patch(

@@ -26,7 +26,7 @@ export const candidateApi = baseApi.injectEndpoints({
         method: "PUT",
         body,
       }),
-      invalidatesTags: ["CandidateProfile"],
+      invalidatesTags: ["CandidateProfile", "JobMatch"],
     }),
 
     uploadCandidateResume: builder.mutation<

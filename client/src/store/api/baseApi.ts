@@ -10,6 +10,7 @@ export const baseApi = createApi({
     "CompanyTeam",
     "CompanyInvitation",
     "Job",
+    "JobMatch",
     "Application",
     "Interview",
     "Notification",

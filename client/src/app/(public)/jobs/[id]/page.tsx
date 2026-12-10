@@ -30,6 +30,7 @@ import {
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ApplyJobDialog } from "@/features/applications/components/ApplyJobDialog";
+import { JobMatchCard } from "@/features/jobs/components/JobMatchCard";
 import { SaveJobButton } from "@/features/jobs/components/SaveJobButton";
 import {
   formatJobDate,
@@ -338,6 +339,10 @@ export default function PublicJobDetailsPage() {
               ))}
             </div>
           </div>
+
+          {isAuthInitialized &&
+            isAuthenticated &&
+            user?.role === "CANDIDATE" && <JobMatchCard jobId={job._id} />}
 
           <div className="space-y-2">
             <h2 className="text-base font-semibold text-foreground">

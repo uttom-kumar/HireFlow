@@ -1,6 +1,11 @@
 import type { ApiResponse } from "@/types/api.types";
 import type { ICandidateProfile } from "@/types/candidate.types";
-import type { IJob, JobType, WorkMode } from "@/types/job.types";
+import type {
+  IJob,
+  IJobMatchBreakdown,
+  JobType,
+  WorkMode,
+} from "@/types/job.types";
 
 export type ApplicationStage =
   | "APPLIED"
@@ -59,6 +64,13 @@ export interface IApplicationNote {
 
 export type CandidateSnapshotProfile = Omit<ICandidateProfile, "hasResume">;
 
+export interface IApplicationMatchDetails extends IJobMatchBreakdown {
+  matchedSkills: string[];
+  missingSkills: string[];
+}
+
+export type ApplicationSortOption = "newest" | "matchScore";
+
 export interface IApplication {
   _id: string;
   jobId: string | IApplicationJobSummary;
@@ -69,7 +81,8 @@ export interface IApplication {
   history: IApplicationHistoryItem[];
   notes?: IApplicationNote[];
   candidateProfile?: CandidateSnapshotProfile | null;
-  matchScore?: number;
+  matchScore?: number | null;
+  matchDetails?: IApplicationMatchDetails | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -97,6 +110,7 @@ export interface GetJobApplicationsQuery {
   page?: number;
   limit?: number;
   stage?: ApplicationStage;
+  sort?: ApplicationSortOption;
 }
 
 export interface ApplyJobArgs {

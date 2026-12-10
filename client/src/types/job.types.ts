@@ -107,3 +107,33 @@ export interface UpdateJobStatusArgs {
   id: string;
   status: Extract<JobStatus, "PUBLISHED" | "CLOSED">;
 }
+
+export type ExperienceMatchStatus = "MEETS" | "ONE_STEP_BELOW" | "BELOW";
+
+export type MatchNullReason =
+  | "NO_JOB_SKILLS"
+  | "NO_PROFILE"
+  | "MISSING_PROFILE_SKILLS";
+
+export interface IJobMatchBreakdown {
+  version: number;
+  skillScore: number | null;
+  experienceScore: number | null;
+  matchedSkillCount?: number;
+  totalJobSkills?: number;
+  experienceMatched: ExperienceMatchStatus | null;
+  candidateYears: number;
+  candidateStep: number;
+  requiredStep: number;
+  requiredLevel: string;
+}
+
+export interface IJobMatchResult {
+  score: number | null;
+  matchedSkills: string[];
+  missingSkills: string[];
+  breakdown: IJobMatchBreakdown;
+  suggestionOnly: boolean;
+  reason?: MatchNullReason;
+  message?: string;
+}

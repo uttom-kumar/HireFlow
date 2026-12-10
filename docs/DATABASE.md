@@ -74,9 +74,10 @@ Index: status + createdAt, moderationStatus + status + createdAt, text index (ti
 | stage | APPLIED / SCREENING / INTERVIEW / OFFER / HIRED / REJECTED / WITHDRAWN | |
 | history | [{ stage, by, note, at }] | |
 | notes | [{ by, text, at }] | shudhu recruiter dekhbe |
-| matchScore | Number | P3 |
+| matchScore | Number | Phase 5B snapshot (`0-100` or `null`) |
+| matchDetails | { version, skillScore, experienceScore, matchedSkills, missingSkills, experienceMatched, candidateYears, candidateStep, requiredStep, requiredLevel } | Phase 5B snapshot |
 
-Unique index: jobId + candidateId (ek job e ekbar apply).
+Unique index: jobId + candidateId (ek job e ekbar apply). Index: jobId + matchScore + createdAt.
 
 ## 8. savedJobs
 userId, jobId. Unique: userId + jobId.

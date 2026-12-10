@@ -131,11 +131,27 @@ const deleteJob = catchAsyncHandler(async (req: Request, res: Response) => {
   });
 });
 
+const getJobMatch = catchAsyncHandler(async (req: Request, res: Response) => {
+  const decodedToken = req.user as JwtPayload;
+  const match = await JobServices.getJobMatch(
+    req.params.id as string,
+    decodedToken.userId
+  );
+
+  sendResponse(res, {
+    statusCode: httpStatus.OK,
+    success: true,
+    message: match.message || "Match score calculated successfully.",
+    data: match,
+  });
+});
+
 export const JobController = {
   createJob,
   getMyCompanyJobs,
   getPublicJobs,
   getJobById,
+  getJobMatch,
   updateJob,
   updateJobStatus,
   deleteJob,

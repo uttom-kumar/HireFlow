@@ -10,6 +10,7 @@ import {
   Kanban,
   Loader2,
   ShieldAlert,
+  Sparkles,
   Users,
 } from "lucide-react";
 import Link from "next/link";
@@ -17,6 +18,7 @@ import { useParams } from "next/navigation";
 import { useState } from "react";
 import { StatusBadge } from "@/components/shared/StatusBadge";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -46,6 +48,7 @@ import { EmployerApplicationDialog } from "@/features/applications/components/Em
 import { useGetJobByIdQuery } from "@/features/jobs/jobApi";
 import { getApiErrorMessage } from "@/lib/apiClient";
 import type {
+  ApplicationSortOption,
   ApplicationStage,
   IApplicationCandidateSummary,
 } from "@/types/application.types";
@@ -53,6 +56,11 @@ import type {
 type StageFilter = "ALL" | ApplicationStage;
 
 const PAGE_LIMIT = 10;
+
+const SORT_LABELS: Record<ApplicationSortOption, string> = {
+  newest: "Newest First",
+  matchScore: "Highest Match Score",
+};
 
 const STAGE_LABELS: Record<StageFilter, string> = {
   ALL: "All Stages",
@@ -100,6 +108,7 @@ export default function EmployerJobApplicantsPage() {
   const jobId = typeof params?.id === "string" ? params.id : "";
 
   const [stageFilter, setStageFilter] = useState<StageFilter>("ALL");
+  const [sortBy, setSortBy] = useState<ApplicationSortOption>("newest");
   const [page, setPage] = useState(1);
   const [selectedApplicationId, setSelectedApplicationId] = useState<
     string | null
@@ -120,6 +129,7 @@ export default function EmployerJobApplicantsPage() {
       page,
       limit: PAGE_LIMIT,
       stage: stageFilter === "ALL" ? undefined : stageFilter,
+      sort: sortBy,
     },
     { skip: !jobId }
   );
@@ -191,6 +201,12 @@ export default function EmployerJobApplicantsPage() {
     setPage(1);
   };
 
+  const handleSortChange = (value: string | null) => {
+    if (value !== "newest" && value !== "matchScore") return;
+    setSortBy(value);
+    setPage(1);
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -229,21 +245,36 @@ export default function EmployerJobApplicantsPage() {
           </p>
         </div>
 
-        <Select value={stageFilter} onValueChange={handleStageChange}>
-          <SelectTrigger
-            className="w-full sm:w-48"
-            aria-label="Filter by stage"
-          >
-            <SelectValue>{STAGE_LABELS[stageFilter]}</SelectValue>
-          </SelectTrigger>
-          <SelectContent>
-            {Object.entries(STAGE_LABELS).map(([key, label]) => (
-              <SelectItem key={key} value={key}>
-                {label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+          <Select value={sortBy} onValueChange={handleSortChange}>
+            <SelectTrigger
+              className="w-full sm:w-48"
+              aria-label="Sort applicants by"
+            >
+              <SelectValue>{SORT_LABELS[sortBy]}</SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="newest">Newest First</SelectItem>
+              <SelectItem value="matchScore">Highest Match Score</SelectItem>
+            </SelectContent>
+          </Select>
+
+          <Select value={stageFilter} onValueChange={handleStageChange}>
+            <SelectTrigger
+              className="w-full sm:w-44"
+              aria-label="Filter by stage"
+            >
+              <SelectValue>{STAGE_LABELS[stageFilter]}</SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              {Object.entries(STAGE_LABELS).map(([key, label]) => (
+                <SelectItem key={key} value={key}>
+                  {label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
       </div>
 
       {isLoading ? (
@@ -299,9 +330,13 @@ export default function EmployerJobApplicantsPage() {
           <Card className="hidden md:block">
             <CardHeader className="flex flex-row items-center justify-between gap-4 border-b border-border pb-4">
               <div>
-                <CardTitle className="text-base">Applicants</CardTitle>
+                <div className="flex flex-wrap items-center gap-2">
+                  <CardTitle className="text-base">Applicants</CardTitle>
+                  <Badge variant="outline">Match score: Suggestion only</Badge>
+                </div>
                 <CardDescription>
-                  Showing {applications.length} of {totalCount} applicants
+                  Showing {applications.length} of {totalCount} applicants (no
+                  candidates hidden by score)
                 </CardDescription>
               </div>
               {isFetching && (
@@ -316,6 +351,7 @@ export default function EmployerJobApplicantsPage() {
                 <TableHeader>
                   <TableRow>
                     <TableHead>Candidate</TableHead>
+                    <TableHead>Match Score</TableHead>
                     <TableHead>Applied Date</TableHead>
                     <TableHead>Stage</TableHead>
                     <TableHead className="text-right">Action</TableHead>
@@ -324,6 +360,7 @@ export default function EmployerJobApplicantsPage() {
                 <TableBody>
                   {applications.map((app) => {
                     const candidate = getCandidateInfo(app.candidateId);
+                    const hasScore = typeof app.matchScore === "number";
 
                     return (
                       <TableRow key={app._id}>
@@ -335,6 +372,27 @@ export default function EmployerJobApplicantsPage() {
                             <div className="text-xs text-muted-foreground">
                               {candidate.email}
                             </div>
+                          )}
+                        </TableCell>
+                        <TableCell>
+                          {hasScore ? (
+                            <Badge
+                              variant={
+                                (app.matchScore ?? 0) >= 70
+                                  ? "default"
+                                  : "secondary"
+                              }
+                              className={
+                                (app.matchScore ?? 0) >= 70
+                                  ? "bg-success text-success-foreground"
+                                  : undefined
+                              }
+                            >
+                              <Sparkles className="size-3" />
+                              {app.matchScore}% Match
+                            </Badge>
+                          ) : (
+                            <Badge variant="outline">N/A</Badge>
                           )}
                         </TableCell>
                         <TableCell>
@@ -365,8 +423,15 @@ export default function EmployerJobApplicantsPage() {
           </Card>
 
           <div className="grid gap-3 md:hidden">
+            <div className="flex items-center justify-between gap-2 px-1">
+              <span className="text-xs text-muted-foreground">
+                Showing {applications.length} of {totalCount} applicants
+              </span>
+              <Badge variant="outline">Suggestion only</Badge>
+            </div>
             {applications.map((app) => {
               const candidate = getCandidateInfo(app.candidateId);
+              const hasScore = typeof app.matchScore === "number";
 
               return (
                 <Card key={app._id}>
@@ -383,11 +448,30 @@ export default function EmployerJobApplicantsPage() {
                       <StatusBadge status={app.stage} />
                     </div>
                   </CardHeader>
-                  <CardContent className="flex items-center justify-between gap-2 text-sm">
-                    <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
-                      <Calendar className="size-3.5" />
-                      {formatAppliedDate(app.createdAt)}
-                    </span>
+                  <CardContent className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                    <div className="flex flex-wrap items-center gap-2">
+                      {hasScore ? (
+                        <Badge
+                          variant={
+                            (app.matchScore ?? 0) >= 70 ? "default" : "secondary"
+                          }
+                          className={
+                            (app.matchScore ?? 0) >= 70
+                              ? "bg-success text-success-foreground"
+                              : undefined
+                          }
+                        >
+                          <Sparkles className="size-3" />
+                          {app.matchScore}% Match
+                        </Badge>
+                      ) : (
+                        <Badge variant="outline">N/A</Badge>
+                      )}
+                      <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+                        <Calendar className="size-3.5" />
+                        {formatAppliedDate(app.createdAt)}
+                      </span>
+                    </div>
 
                     <Button
                       size="sm"

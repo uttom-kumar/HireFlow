@@ -10,6 +10,7 @@ import { MembershipStatus } from "../companies/membership.interface";
 import { Membership } from "../companies/membership.model";
 import { JobModerationStatus, JobStatus } from "../jobs/job.interface";
 import { Job } from "../jobs/job.model";
+import { calculateMatch } from "../jobs/match.utils";
 import { NotificationType } from "../notifications/notification.interface";
 import { NotificationServices } from "../notifications/notification.service";
 import { User } from "../users/user.model";
@@ -90,6 +91,25 @@ const parseStageFilter = (stageParam: unknown): ApplicationStage | undefined => 
   return normalized;
 };
 
+const parseApplicationsSort = (sortParam: unknown): Record<string, 1 | -1> => {
+  if (typeof sortParam !== "string" || !sortParam.trim()) {
+    return { createdAt: -1 };
+  }
+
+  const normalized = sortParam.trim();
+  if (normalized === "newest") {
+    return { createdAt: -1 };
+  }
+  if (normalized === "matchScore") {
+    return { matchScore: -1, createdAt: -1 };
+  }
+
+  throw new AppError(
+    httpStatus.BAD_REQUEST,
+    "Invalid sort filter. Allowed values are newest or matchScore."
+  );
+};
+
 const applyToJob = async (
   jobId: string,
   candidateId: string,
@@ -141,6 +161,20 @@ const applyToJob = async (
     );
   }
 
+  const matchResult = calculateMatch(job, profile);
+  const matchDetails = {
+    version: matchResult.breakdown.version,
+    skillScore: matchResult.breakdown.skillScore,
+    experienceScore: matchResult.breakdown.experienceScore,
+    matchedSkills: matchResult.matchedSkills,
+    missingSkills: matchResult.missingSkills,
+    experienceMatched: matchResult.breakdown.experienceMatched,
+    candidateYears: matchResult.breakdown.candidateYears,
+    candidateStep: matchResult.breakdown.candidateStep,
+    requiredStep: matchResult.breakdown.requiredStep,
+    requiredLevel: matchResult.breakdown.requiredLevel,
+  };
+
   try {
     const application = await Application.create({
       jobId: job._id,
@@ -150,6 +184,8 @@ const applyToJob = async (
       resumePublicId: profile.resumePublicId,
       coverLetter: payload.coverLetter ?? "",
       stage: ApplicationStage.APPLIED,
+      matchScore: matchResult.score,
+      matchDetails,
       history: [
         {
           stage: ApplicationStage.APPLIED,
@@ -289,12 +325,14 @@ const getJobApplications = async (
     filter.stage = stage;
   }
 
+  const sortOrder = parseApplicationsSort(query.sort);
+
   const [applications, total] = await Promise.all([
     Application.find(filter)
       .select("+notes")
       .populate("candidateId", "name email avatar slug")
       .populate("notes.by", "name")
-      .sort({ createdAt: -1 })
+      .sort(sortOrder)
       .skip(skip)
       .limit(limit)
       .lean(),

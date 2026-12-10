@@ -157,3 +157,29 @@ Validation Zod diye, error format uporer moto
 List API sob jaygay page (default 1), limit (default 10, max 50)
 Search/filter value sanitize korbe (regex injection ar NoSQL operator block)
 Permission check: role + ownership (companyId)
+
+9. Match score (Phase 5B)
+Method	Path	Access	Response
+GET	/jobs/:id/match	CANDIDATE	{ score, matchedSkills, missingSkills, breakdown }. Profile na thakle / job e skill na thakle score: null + message
+(existing) POST	/jobs/:id/apply	CANDIDATE	apply er somoy score save hoy (matchScore, matchDetails)
+(existing) GET	/jobs/:id/applications	Company member	prottek application e matchScore, matchDetails; query sort=matchScore add
+
+Score formula (v1, rule-based, version = 1):
+
+Skills: 75 point = (matched job skills / total job skills) x 75
+Experience: 25 point, candidate er total years (profile er experience date theke) vs job er experienceLevel. Meet kore = 25, ek step kom = 12, tar kom = 0
+Score 0-100, integer. Job e skill na thakle score null (0 na)
+Skill normalize: lowercase, trim, choto alias map (js=javascript, reactjs/react.js=react, node/nodejs/node.js, ts=typescript, mongo=mongodb)
+Location, nam, lingo, college, photo, salary score e use hobe na (bias ar fairness)
+
+Rules:
+
+Score shudhu suggestion. Kono application auto reject/hide/filter hobe na. UI te "Suggestion only" label
+Apply er somoy snapshot, pore profile bodlale purono score bodlay na
+Candidate nijer score dekhte pare (/jobs/:id/match), onno candidate er na
+Recruiter shudhu nijer company r applicant er score dekhe
+Common rules
+Validation Zod diye, error format uporer moto
+List API sob jaygay page (default 1), limit (default 10, max 50)
+Search/filter value sanitize korbe (regex injection ar NoSQL operator block)
+Permission check: role + ownership (companyId)

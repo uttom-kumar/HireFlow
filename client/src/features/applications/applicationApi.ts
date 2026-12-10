@@ -85,11 +85,12 @@ export const applicationApi = baseApi.injectEndpoints({
       PaginatedApplicationsResponse,
       GetJobApplicationsQuery
     >({
-      query: ({ jobId, page, limit, stage }) => {
+      query: ({ jobId, page, limit, stage, sort }) => {
         const queryString = buildQueryString({
           page,
           limit,
           stage,
+          sort,
         });
         return {
           url: `/jobs/${jobId}/applications${queryString}`,

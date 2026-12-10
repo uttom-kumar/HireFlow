@@ -16,6 +16,7 @@ import {
   MessageSquarePlus,
   Pencil,
   RefreshCw,
+  Sparkles,
   Video,
   Wallet,
   XCircle,
@@ -522,6 +523,68 @@ export function EmployerApplicationDialog({
                 <span>{isOpeningCv ? "Opening CV..." : "View CV"}</span>
               </Button>
             </div>
+
+            {(typeof application.matchScore === "number" ||
+              application.matchDetails) && (
+              <div className="space-y-3 rounded-xl border border-border bg-muted/20 p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <Sparkles className="size-4 text-primary" />
+                    <span className="text-sm font-semibold text-foreground">
+                      {typeof application.matchScore === "number"
+                        ? `Match Snapshot: ${application.matchScore}%`
+                        : "Match Snapshot: Unavailable"}
+                    </span>
+                  </div>
+                  <Badge variant="outline">Suggestion only</Badge>
+                </div>
+
+                {application.matchDetails && (
+                  <div className="space-y-2 text-xs text-muted-foreground">
+                    {typeof application.matchDetails.skillScore === "number" &&
+                      typeof application.matchDetails.experienceScore ===
+                        "number" && (
+                        <p>
+                          Skills ({application.matchDetails.skillScore}/75) ·
+                          Experience (
+                          {application.matchDetails.experienceScore}/25 ·{" "}
+                          {application.matchDetails.candidateYears} yrs vs{" "}
+                          {application.matchDetails.requiredLevel})
+                        </p>
+                      )}
+
+                    {application.matchDetails.matchedSkills.length > 0 && (
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="font-medium text-foreground">
+                          Matched:
+                        </span>
+                        {application.matchDetails.matchedSkills.map((skill) => (
+                          <Badge
+                            key={skill}
+                            className="bg-success text-success-foreground"
+                          >
+                            {skill}
+                          </Badge>
+                        ))}
+                      </div>
+                    )}
+
+                    {application.matchDetails.missingSkills.length > 0 && (
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="font-medium text-foreground">
+                          Missing:
+                        </span>
+                        {application.matchDetails.missingSkills.map((skill) => (
+                          <Badge key={skill} variant="outline">
+                            {skill}
+                          </Badge>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
 
             <div className="space-y-4">
               <h3 className="text-sm font-semibold text-foreground">
