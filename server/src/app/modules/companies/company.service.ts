@@ -10,6 +10,8 @@ import {
 } from "../../utility/queryHelper";
 import { getSavedJobIdSet } from "../../utility/savedJobHelper";
 import { JobModerationStatus } from "../jobs/job.interface";
+import { NotificationType } from "../notifications/notification.interface";
+import { NotificationServices } from "../notifications/notification.service";
 import { Role } from "../users/user.interface";
 import { User } from "../users/user.model";
 import { ICompany, VerifyStatus } from "./company.interface";
@@ -403,6 +405,13 @@ const inviteMember = async (
     { path: "userId", select: "name email username avatar role" },
     { path: "invitedBy", select: "name email" },
   ]);
+
+  await NotificationServices.createNotificationsForUsers([targetUser._id], {
+    type: NotificationType.TEAM_INVITED,
+    title: "Team Invitation Received",
+    text: `You have been invited to join ${company.name} as a Recruiter.`,
+    link: "/employer/team",
+  });
 
   return membership;
 };

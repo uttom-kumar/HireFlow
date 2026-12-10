@@ -11,6 +11,8 @@ import { VerifyStatus } from "../companies/company.interface";
 import { Company } from "../companies/company.model";
 import { JobModerationStatus, JobStatus } from "../jobs/job.interface";
 import { Job } from "../jobs/job.model";
+import { NotificationType } from "../notifications/notification.interface";
+import { NotificationServices } from "../notifications/notification.service";
 import { AccountStatus, Role } from "../users/user.interface";
 import { User } from "../users/user.model";
 
@@ -62,6 +64,23 @@ const verifyCompany = async (
       : "";
 
   await company.save();
+
+  await NotificationServices.notifyCompanyMembers(
+    company._id,
+    [company.ownerId],
+    {
+      type: NotificationType.COMPANY_VERIFIED,
+      title:
+        payload.status === VerifyStatus.APPROVED
+          ? "Company Verification Approved"
+          : "Company Verification Rejected",
+      text:
+        payload.status === VerifyStatus.APPROVED
+          ? `${company.name} has been approved! You can now publish job postings.`
+          : `${company.name} verification was rejected${payload.rejectReason ? `: ${payload.rejectReason}` : "."}`,
+      link: "/employer/company",
+    }
+  );
 
   return company;
 };
@@ -221,6 +240,26 @@ const moderateJob = async (
   job.moderatedAt = new Date();
 
   await job.save();
+
+  const jobCompany = await Company.findById(job.companyId)
+    .select("ownerId")
+    .lean();
+
+  await NotificationServices.createNotificationsForUsers(
+    [job.createdBy, jobCompany?.ownerId],
+    {
+      type: NotificationType.JOB_MODERATED,
+      title:
+        payload.moderationStatus === JobModerationStatus.HIDDEN
+          ? "Job Hidden by Admin Moderation"
+          : "Job Restored by Admin",
+      text:
+        payload.moderationStatus === JobModerationStatus.HIDDEN
+          ? `"${job.title}" was hidden from public listings${payload.moderationReason ? `: ${payload.moderationReason}` : "."}`
+          : `"${job.title}" has been restored to active status.`,
+      link: "/employer/jobs",
+    }
+  );
 
   await job.populate([
     {

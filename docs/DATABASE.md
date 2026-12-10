@@ -88,7 +88,16 @@ applicationId, scheduledAt, mode (ONLINE / ONSITE), link, location, status (SCHE
 applicationId, senderId, text, readAt. Index: applicationId + createdAt.
 
 ## 11. notifications
-userId, type, title, text, link, isRead. Index: userId + createdAt.
+| Field | Type | Note |
+|---|---|---|
+| userId | ObjectId -> users | required |
+| type | APPLICATION_RECEIVED / STAGE_CHANGED / COMPANY_VERIFIED / JOB_MODERATED / TEAM_INVITED | required |
+| title | String | max 120 |
+| text | String | max 500 |
+| link | String | internal route |
+| isRead | Boolean | default false |
+
+Index: userId + createdAt, userId + isRead + createdAt.
 
 ## 12. subscriptions
 companyId, plan (FREE / PRO), status, jobLimit, expiresAt, providerRef.

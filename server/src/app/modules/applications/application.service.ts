@@ -10,6 +10,9 @@ import { MembershipStatus } from "../companies/membership.interface";
 import { Membership } from "../companies/membership.model";
 import { JobModerationStatus, JobStatus } from "../jobs/job.interface";
 import { Job } from "../jobs/job.model";
+import { NotificationType } from "../notifications/notification.interface";
+import { NotificationServices } from "../notifications/notification.service";
+import { User } from "../users/user.model";
 import { ApplicationStage, IApplication } from "./application.interface";
 import { Application } from "./application.model";
 import { SavedJob } from "./savedJob.model";
@@ -156,6 +159,20 @@ const applyToJob = async (
         },
       ],
     });
+
+    const candidate = await User.findById(candidateId).select("name").lean();
+    const applicantName = candidate?.name || "A candidate";
+
+    await NotificationServices.notifyCompanyMembers(
+      job.companyId,
+      [company.ownerId, job.createdBy],
+      {
+        type: NotificationType.APPLICATION_RECEIVED,
+        title: "New Job Application",
+        text: `${applicantName} applied for ${job.title}.`,
+        link: `/employer/jobs/${job._id}/applicants`,
+      }
+    );
 
     return sanitizeCandidateApplication(
       application.toObject() as unknown as Record<string, unknown>
@@ -362,6 +379,19 @@ const updateApplicationStage = async (
   });
 
   await application.save();
+
+  const job = await Job.findById(application.jobId).select("title").lean();
+  const jobTitle = job?.title || "your job application";
+
+  await NotificationServices.createNotificationsForUsers(
+    [application.candidateId],
+    {
+      type: NotificationType.STAGE_CHANGED,
+      title: "Application Stage Updated",
+      text: `Your application for ${jobTitle} moved to ${payload.stage}.`,
+      link: "/candidate/applications",
+    }
+  );
 
   return application;
 };

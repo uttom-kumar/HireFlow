@@ -89,6 +89,14 @@ Status code: 200 OK, 201 Created, 400 Bad request/validation, 401 Login nei, 403
 | POST | `/saved-jobs/:jobId` | CANDIDATE | | duplicate hole 409 |
 | DELETE | `/saved-jobs/:jobId` | CANDIDATE | | |
 
+## 7. Notifications (Phase 4)
+| Method | Path | Access | Body / Query | Note |
+|---|---|---|---|---|
+| GET | `/notifications` | Login | page, limit, isRead? (`true`/`false`) | nijer notifications list, newest first |
+| GET | `/notifications/unread-count` | Login | | `{ unreadCount }` |
+| PATCH | `/notifications/read-all` | Login | | nijer sob unread notifications read kore |
+| PATCH | `/notifications/:id/read` | Login (owner) | | onno user er hole 403 |
+
 ### Stage transition
 APPLIED -> SCREENING / REJECTED
 SCREENING -> INTERVIEW / REJECTED

@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getDashboardPathByRole } from "@/features/auth/auth.utils";
+import { NotificationBell } from "@/features/notifications/components/NotificationBell";
 import { cn } from "@/lib/utils";
 import { useAppSelector } from "@/store/hooks";
 
@@ -76,14 +77,17 @@ export function Navbar() {
           {!isAuthInitialized ? (
             <Skeleton className="h-8 w-32" />
           ) : isAuthenticated && user ? (
-            <Button
-              size="sm"
-              nativeButton={false}
-              render={<Link href={dashboardHref} />}
-            >
-              <LayoutDashboard className="size-4" />
-              <span>Dashboard</span>
-            </Button>
+            <>
+              <NotificationBell />
+              <Button
+                size="sm"
+                nativeButton={false}
+                render={<Link href={dashboardHref} />}
+              >
+                <LayoutDashboard className="size-4" />
+                <span>Dashboard</span>
+              </Button>
+            </>
           ) : (
             <>
               <Button
@@ -105,7 +109,8 @@ export function Navbar() {
           )}
         </div>
 
-        <div className="md:hidden">
+        <div className="flex items-center gap-2 md:hidden">
+          {isAuthInitialized && isAuthenticated && user && <NotificationBell />}
           <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
             <SheetTrigger
               render={

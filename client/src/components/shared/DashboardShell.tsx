@@ -33,6 +33,7 @@ import {
   SidebarTrigger,
 } from "@/components/ui/sidebar";
 import { useLogoutMutation } from "@/features/auth/authApi";
+import { NotificationBell } from "@/features/notifications/components/NotificationBell";
 import { useAppSelector } from "@/store/hooks";
 
 export interface DashboardNavItem {
@@ -196,7 +197,10 @@ export function DashboardShell({
               {roleLabel} Workspace
             </span>
           </div>
-          <Badge variant="secondary">{roleLabel}</Badge>
+          <div className="flex items-center gap-2">
+            <NotificationBell />
+            <Badge variant="secondary">{roleLabel}</Badge>
+          </div>
         </header>
         <div className="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">{children}</div>
       </SidebarInset>

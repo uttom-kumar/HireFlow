@@ -7,6 +7,7 @@ import { jobRoutes } from "../modules/jobs/job.route";
 import { candidateRoutes } from "../modules/candidates/candidate.route";
 import { applicationRoutes } from "../modules/applications/application.route";
 import { savedJobRoutes } from "../modules/applications/savedJob.route";
+import { notificationRoutes } from "../modules/notifications/notification.route";
 
 export const router = Router();
 
@@ -42,6 +43,10 @@ const moduleRoutes = [
   {
     path: "/saved-jobs",
     route: savedJobRoutes,
+  },
+  {
+    path: "/notifications",
+    route: notificationRoutes,
   },
 ];
 
