@@ -2,8 +2,6 @@ import "./app/interfaces";
 import express, { Request, Response } from "express";
 import cookieParser from "cookie-parser";
 import cors from "cors";
-import helmet from "helmet";
-import mongoose from "mongoose";
 import { envVars } from "./app/config/env";
 import AppError from "./app/errorHelpers/appError";
 import { globalErrorHandler } from "./app/middleware/globalErrorHandler";
