@@ -50,6 +50,7 @@
 | Company verification | `/admin/companies` |
 | Users (block/unblock) | `/admin/users` |
 | Jobs moderation | `/admin/jobs` |
+| Analytics | `/admin/analytics` |
 
 ## 5. Access rules
 | Route | Kara dekhte pabe |

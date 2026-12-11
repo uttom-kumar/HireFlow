@@ -81,4 +81,6 @@ userSchema.pre("save", function () {
   }
 });
 
+userSchema.index({ isDeleted: 1, role: 1 });
+
 export const User = model<IUser>("User", userSchema);

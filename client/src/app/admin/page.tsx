@@ -3,6 +3,7 @@
 import {
   AlertCircle,
   ArrowRight,
+  BarChart3,
   Briefcase,
   Building2,
   Users,
@@ -195,6 +196,14 @@ export default function AdminDashboardPage() {
           >
             <Briefcase className="size-4" />
             Moderate Jobs
+          </Button>
+          <Button
+            variant="outline"
+            nativeButton={false}
+            render={<Link href="/admin/analytics" />}
+          >
+            <BarChart3 className="size-4" />
+            Platform Analytics
           </Button>
         </CardContent>
       </Card>

@@ -2,6 +2,7 @@ import {
   deleteImageByPublicId,
   deleteImageFromCloudinary,
 } from "../../config/cloudinary.config";
+import { envVars } from "../../config/env";
 import AppError from "../../errorHelpers/appError";
 import { IUser, Role } from "./user.interface";
 import { User } from "./user.model";
@@ -54,6 +55,7 @@ const createUserService = async (payload: Partial<IUser>) => {
     password,
     phone,
     role: selectedRole,
+    ...(envVars.NODE_ENV === "test" ? { isEmailVerified: true } : {}),
   });
 
   // eslint-disable-next-line @typescript-eslint/no-unused-vars

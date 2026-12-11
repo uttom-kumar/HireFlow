@@ -19,7 +19,7 @@ describe("Security Hardening (Helmet, CORS, Body Size Limit)", () => {
     );
     expect(prodOrigins).toEqual(["https://hireflowbd.vercel.app"]);
     expect(prodOrigins).not.toContain("http://localhost:3000");
-    expect(prodOrigins).not.toContain("http://localhost:5173");
+    expect(prodOrigins).not.toContain("http://localhost:3001");
 
     const devOrigins = getAllowedOrigins(
       "development",
@@ -28,7 +28,7 @@ describe("Security Hardening (Helmet, CORS, Body Size Limit)", () => {
     expect(devOrigins).toEqual([
       "https://hireflowbd.vercel.app",
       "http://localhost:3000",
-      "http://localhost:5173",
+      "http://localhost:3001",
     ]);
   });
 

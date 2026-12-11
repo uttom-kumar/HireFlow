@@ -13,9 +13,44 @@ if (envVars.DB_URI.startsWith("mongodb+srv://")) {
 
 let server: Server;
 
+const resolveMongoUri = (rawUri: string): string => {
+  const trimmed = rawUri.trim().replace(/\/+$/, "");
+  const withoutProtocol = trimmed.replace(/^mongodb(\+srv)?:\/\//, "");
+  const slashIndex = withoutProtocol.indexOf("/");
+  const hasDbNameInUri =
+    slashIndex !== -1 &&
+    withoutProtocol.slice(slashIndex + 1).split("?")[0].trim().length > 0;
+
+  return hasDbNameInUri ? trimmed : `${trimmed}/${DB_NAME}`;
+};
+
 const startServer = async () => {
   try {
-    await mongoose.connect(`${envVars.DB_URI}/${DB_NAME}`);
+    const mongoUri = resolveMongoUri(envVars.DB_URI);
+
+    if (envVars.NODE_ENV === "test") {
+      if (
+        envVars.DB_URI.includes("mongodb+srv://") ||
+        !mongoUri.toLowerCase().includes("test")
+      ) {
+        throw new Error(
+          "Safety guard: refusing to start NODE_ENV=test against a non-test or Atlas database URI."
+        );
+      }
+    }
+
+    await mongoose.connect(mongoUri);
+
+    if (
+      envVars.NODE_ENV === "test" &&
+      !mongoose.connection.name.toLowerCase().includes("test")
+    ) {
+      await mongoose.disconnect();
+      throw new Error(
+        `Safety guard: connected database "${mongoose.connection.name}" does not contain "test".`
+      );
+    }
+
     console.log("Mongoose is connected!!!");
 
     await seedAdmin();
@@ -25,6 +60,9 @@ const startServer = async () => {
     });
   } catch (error) {
     console.log(error);
+    if (envVars.NODE_ENV === "test") {
+      process.exit(1);
+    }
   }
 };
 

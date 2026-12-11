@@ -11,4 +11,10 @@ router.get(
   AnalyticsController.getEmployerAnalytics
 );
 
+router.get(
+  "/admin/overview",
+  checkAuth(Role.SUPER_ADMIN),
+  AnalyticsController.getAdminOverviewAnalytics
+);
+
 export const analyticsRoutes = router;

@@ -22,6 +22,22 @@ const getEmployerAnalytics = catchAsyncHandler(
   }
 );
 
+const getAdminOverviewAnalytics = catchAsyncHandler(
+  async (req: Request, res: Response) => {
+    const analytics = await AnalyticsServices.getAdminOverviewAnalytics(
+      req.query as Record<string, unknown>
+    );
+
+    sendResponse(res, {
+      statusCode: httpStatus.OK,
+      success: true,
+      message: "Admin overview analytics retrieved successfully.",
+      data: analytics,
+    });
+  }
+);
+
 export const AnalyticsController = {
   getEmployerAnalytics,
+  getAdminOverviewAnalytics,
 };

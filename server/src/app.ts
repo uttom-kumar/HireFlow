@@ -13,7 +13,7 @@ import { DB_NAME } from "./constants";
 import 'dotenv/config';
 
 const BODY_SIZE_LIMIT = "1mb";
-const DEV_LOCAL_ORIGINS = ["http://localhost:3000", "http://localhost:5173"];
+const DEV_LOCAL_ORIGINS = ["http://localhost:3000", "http://localhost:3001"];
 
 const normalizeOrigin = (url: string): string => url.trim().replace(/\/+$/, "");
 

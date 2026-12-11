@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  BarChart3,
   Briefcase,
   Building2,
   LayoutDashboard,
@@ -32,6 +33,11 @@ const ADMIN_NAV: DashboardNavItem[] = [
     label: "Jobs Moderation",
     href: "/admin/jobs",
     icon: <Briefcase className="h-4 w-4" />,
+  },
+  {
+    label: "Analytics",
+    href: "/admin/analytics",
+    icon: <BarChart3 className="h-4 w-4" />,
   },
 ];
 

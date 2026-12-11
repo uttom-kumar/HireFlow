@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import httpStatus from "http-status-codes";
+import { envVars } from "../../config/env";
 import AppError from "../../errorHelpers/appError";
 import { User } from "../users/user.model";
 import { IUser } from "../users/user.interface";
@@ -18,6 +19,14 @@ const hashResetToken = (token: string): string =>
   crypto.createHash("sha256").update(token).digest("hex");
 
 const normalizeEmail = (email: string): string => email.trim().toLowerCase();
+
+const getTestBypassOtp = (): number | null => {
+  if (envVars.NODE_ENV !== "test") return null;
+  const parsed = Number(process.env.E2E_TEST_OTP || "123456");
+  return Number.isInteger(parsed) && parsed >= 100000 && parsed <= 999999
+    ? parsed
+    : 123456;
+};
 
 const Login = async (payload: Partial<IUser>) => {
   const { email, password } = payload;
@@ -125,11 +134,14 @@ const sendOtp = async (email: string) => {
     throw new AppError(httpStatus.BAD_REQUEST, "User not Found!!!");
   }
 
-  const code = Math.floor(100000 + Math.random() * 900000);
+  const testBypassOtp = getTestBypassOtp();
+  const code = testBypassOtp ?? Math.floor(100000 + Math.random() * 900000);
 
-  let EmailText = `Your Verification Code is = ${code}`;
-  let EmailSubject = "Email Verification";
-  await EmailSend(normalizedEmail, EmailText, EmailSubject);
+  if (!testBypassOtp) {
+    const EmailText = `Your Verification Code is = ${code}`;
+    const EmailSubject = "Email Verification";
+    await EmailSend(normalizedEmail, EmailText, EmailSubject);
+  }
 
   await Otp.findOneAndUpdate(
     { email: normalizedEmail },
@@ -153,6 +165,30 @@ const otpVerified = async (email: string, otp: number) => {
   const isExistUser = await User.findOne({ email: normalizedEmail });
   if (!isExistUser) {
     throw new AppError(httpStatus.BAD_REQUEST, "User not found!!!");
+  }
+
+  const testBypassOtp = getTestBypassOtp();
+  if (testBypassOtp !== null && otp === testBypassOtp) {
+    const resetToken = crypto.randomBytes(32).toString("hex");
+    if (!isExistUser.isEmailVerified) {
+      isExistUser.isEmailVerified = true;
+      await isExistUser.save();
+    }
+    await Otp.findOneAndUpdate(
+      { email: normalizedEmail },
+      {
+        otp: testBypassOtp,
+        isVerified: true,
+        resetTokenHash: hashResetToken(resetToken),
+        attempts: 0,
+        expAt: new Date(Date.now() + 10 * 60 * 1000),
+      },
+      { new: true, upsert: true }
+    );
+    return {
+      verified: true,
+      resetToken,
+    };
   }
 
   const isExistOtp = await Otp.findOne({ email: normalizedEmail });

@@ -1,6 +1,8 @@
 import { baseApi } from "@/store/api/baseApi";
 import type {
+  AdminOverviewAnalyticsData,
   EmployerAnalyticsData,
+  GetAdminAnalyticsOverviewQuery,
   GetEmployerAnalyticsQuery,
 } from "@/types/analytics.types";
 import type { ApiResponse } from "@/types/api.types";
@@ -38,7 +40,21 @@ export const analyticsApi = baseApi.injectEndpoints({
       }),
       providesTags: ["Analytics"],
     }),
+
+    getAdminAnalyticsOverview: builder.query<
+      ApiResponse<AdminOverviewAnalyticsData>,
+      GetAdminAnalyticsOverviewQuery | void
+    >({
+      query: (params) => ({
+        url: `/analytics/admin/overview${buildAnalyticsQueryString(params)}`,
+        method: "GET",
+      }),
+      providesTags: ["Analytics"],
+    }),
   }),
 });
 
-export const { useGetEmployerAnalyticsQuery } = analyticsApi;
+export const {
+  useGetEmployerAnalyticsQuery,
+  useGetAdminAnalyticsOverviewQuery,
+} = analyticsApi;

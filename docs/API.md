@@ -110,6 +110,7 @@ Status code: 200 OK, 201 Created, 400 Bad request/validation, 401 Login nei, 403
 | Method | Path | Access | Body / Query | Note |
 |---|---|---|---|---|
 | GET | `/analytics/employer` | EMPLOYER (company member) | days? (`7` / `30` / `90`, default `30`), sort? (`applications` / `views` / `conversion`), page?, limit? | company-scoped aggregation: overview, funnel (`history.stage` theke), outcomes (`rejected`/`withdrawn`), `applicationsOverTime`, `jobPerformance` + `jobsMeta` |
+| GET | `/analytics/admin/overview` | SUPER_ADMIN | days? (`7` / `30` / `90`, default `30`) ba range? (`7d`/`30d`/`90d`) | platform totals: `users` (byRole, byStatus), `companies` (byStatus), `jobs` (byStatus + byModeration `ACTIVE`/`HIDDEN`), `applications.total`, zero-filled `applicationsOverTime` |
 
 ### Stage transition
 APPLIED -> SCREENING / REJECTED

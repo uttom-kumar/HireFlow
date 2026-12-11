@@ -5,6 +5,7 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  workflow_dispatch:
 
 jobs:
   server-ci:
@@ -121,4 +122,78 @@ jobs:
           USER_NAME=$(docker run --rm hireflow-client:ci whoami)
           echo "Client container user: $USER_NAME"
           test "$USER_NAME" = "nextjs"
+
+  e2e-ci:
+    name: Playwright E2E Tests (Optional)
+    if: github.event_name == 'workflow_dispatch'
+    needs: [server-ci, client-ci]
+    runs-on: ubuntu-latest
+
+    services:
+      mongo:
+        image: mongo:7
+        ports:
+          - 27017:27017
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.adminCommand(\"ping\").ok'"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install and build server
+        working-directory: server
+        run: |
+          npm ci
+          npm run build
+
+      - name: Install and build client
+        working-directory: client
+        env:
+          NEXT_PUBLIC_API_URL: http://localhost:5000/api/v1
+        run: |
+          npm ci
+          npm run build
+
+      - name: Install E2E dependencies and Chromium
+        working-directory: e2e
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: Start server and client, seed test DB, and run E2E suite
+        working-directory: e2e
+        env:
+          E2E_BASE_URL: http://localhost:3000
+          E2E_API_URL: http://localhost:5000/api/v1
+          E2E_DB_URI: mongodb://127.0.0.1:27017/hireflow_e2e_test
+          E2E_TEST_OTP: "123456"
+          DISABLE_RATE_LIMIT: "true"
+        run: |
+          (cd ../server && PORT=5000 DB_URI=mongodb://127.0.0.1:27017/hireflow_e2e_test NODE_ENV=test FRONTEND_URL=http://localhost:3000 JWT_ACCESS_SECRET=e2e-access-secret JWT_ACCESS_EXPIRES=1d JWT_REFRESH_SECRET=e2e-refresh-secret JWT_REFRESH_EXPIRES=7d CLOUDINARY_CLOUD_NAME=test CLOUDINARY_API_KEY=test CLOUDINARY_API_SECRET=test EMAIL_HOST=localhost EMAIL_PORT=587 EMAIL_SECURITY=false EMAIL_USER=e2e@test.local EMAIL_PASS=e2e-pass SUPER_ADMIN_EMAIL=admin@test.local SUPER_ADMIN_PASSWORD=AdminPassword123! DISABLE_RATE_LIMIT=true npm start &)
+          (cd ../client && PORT=3000 NEXT_PUBLIC_API_URL=http://localhost:5000/api/v1 npm start &)
+          for i in $(seq 1 30); do
+            if curl -fsS http://localhost:5000/health >/dev/null && curl -fsS http://localhost:3000 >/dev/null; then
+              break
+            fi
+            sleep 2
+          done
+          npm run seed:e2e
+          npm run test:e2e
+
+      - name: Upload Playwright report on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: e2e/playwright-report
+          retention-days: 7
 

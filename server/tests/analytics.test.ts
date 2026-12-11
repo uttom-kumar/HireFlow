@@ -1,3 +1,5 @@
+import request from "supertest";
+import app from "../src/app";
 import {
   createAndPublishJob,
   createApprovedCompany,
@@ -116,5 +118,117 @@ describe("Employer Analytics Integration", () => {
       "/api/v1/analytics/employer?sort=invalid"
     );
     expect(badSortRes.status).toBe(400);
+  });
+});
+
+describe("Admin Overview Analytics Integration", () => {
+  it("computes platform totals across users, companies, jobs (including hidden), and applications over time", async () => {
+    const { agent: adminAgent } = await createSuperAdminAgent();
+    const { agent: ownerApproved } = await registerAndLogin("EMPLOYER");
+    const { agent: ownerPending } = await registerAndLogin("EMPLOYER");
+    const { agent: ownerRejected } = await registerAndLogin("EMPLOYER");
+    const { agent: candidate1 } = await registerAndLogin("CANDIDATE");
+    const { agent: candidate2 } = await registerAndLogin("CANDIDATE");
+
+    // 1 APPROVED, 1 PENDING, 1 REJECTED company
+    await createApprovedCompany(ownerApproved, adminAgent, {
+      name: "Approved Org",
+    });
+    await ownerPending.post("/api/v1/companies").send({ name: "Pending Org" });
+    const rejectedCreate = await ownerRejected
+      .post("/api/v1/companies")
+      .send({ name: "Rejected Org" });
+    await adminAgent
+      .patch(`/api/v1/admin/companies/${rejectedCreate.body.data._id}/verify`)
+      .send({ status: "REJECTED", rejectReason: "Incomplete details" });
+
+    // Jobs: 1 PUBLISHED (ACTIVE), 1 PUBLISHED (HIDDEN via moderation), 1 DRAFT
+    const publishedJob = await createAndPublishJob(ownerApproved, {
+      title: "Visible Role",
+    });
+    const hiddenTargetJob = await createAndPublishJob(ownerApproved, {
+      title: "Moderated Hidden Role",
+    });
+    await adminAgent
+      .patch(`/api/v1/admin/jobs/${hiddenTargetJob._id}/moderate`)
+      .send({
+        moderationStatus: "HIDDEN",
+        moderationReason: "Spam listing",
+      });
+    await ownerApproved.post("/api/v1/jobs").send({
+      title: "Draft Role",
+      description:
+        "Draft job description exceeding minimum twenty characters length.",
+      skills: ["TypeScript"],
+      type: "FULL_TIME",
+      workMode: "REMOTE",
+      location: "Dhaka",
+      experienceLevel: "Entry Level",
+      openings: 1,
+      deadline: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
+    });
+
+    // 1 application
+    await uploadCandidateResume(candidate1);
+    await candidate1.post(`/api/v1/jobs/${publishedJob._id}/apply`).send({});
+
+    // Verify 90d range param works too
+    const adminRes = await adminAgent.get(
+      "/api/v1/analytics/admin/overview?range=90d"
+    );
+    expect(adminRes.status).toBe(200);
+    expect(adminRes.body.success).toBe(true);
+
+    const data = adminRes.body.data;
+    expect(data.days).toBe(90);
+    expect(data.range).toBe("90d");
+
+    expect(data.users.total).toBe(6);
+    expect(data.users.byRole).toEqual({
+      CANDIDATE: 2,
+      EMPLOYER: 3,
+      SUPER_ADMIN: 1,
+    });
+
+    expect(data.companies.total).toBe(3);
+    expect(data.companies.byStatus).toEqual({
+      PENDING: 1,
+      APPROVED: 1,
+      REJECTED: 1,
+    });
+
+    expect(data.jobs.total).toBe(3);
+    expect(data.jobs.byStatus).toEqual({
+      DRAFT: 1,
+      PUBLISHED: 2,
+      CLOSED: 0,
+    });
+    expect(data.jobs.byModeration).toEqual({
+      ACTIVE: 2,
+      HIDDEN: 1,
+    });
+
+    expect(data.applications.total).toBe(1);
+    expect(data.applicationsOverTime).toHaveLength(90);
+    const trendSum = data.applicationsOverTime.reduce(
+      (sum: number, point: { applications: number }) => sum + point.applications,
+      0
+    );
+    expect(trendSum).toBe(1);
+
+    // Role & validation checks
+    const unauthRes = await request(app).get("/api/v1/analytics/admin/overview");
+    expect(unauthRes.status).toBe(401);
+
+    const empRes = await ownerApproved.get("/api/v1/analytics/admin/overview");
+    expect(empRes.status).toBe(403);
+
+    const candRes = await candidate2.get("/api/v1/analytics/admin/overview");
+    expect(candRes.status).toBe(403);
+
+    const badRangeRes = await adminAgent.get(
+      "/api/v1/analytics/admin/overview?range=14d"
+    );
+    expect(badRangeRes.status).toBe(400);
   });
 });

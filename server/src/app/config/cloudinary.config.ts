@@ -105,11 +105,23 @@ export const uploadBufferToCloudinary = async (
   }
 };
 
+const isTestMockCloudinary = (): boolean =>
+  envVars.NODE_ENV === "test" &&
+  envVars.CLOUDINARY.CLOUDINARY_CLOUD_NAME.trim().toLowerCase() === "test";
+
 export const uploadPrivatePdfToCloudinary = async (
   buffer: Buffer,
   fileName: string,
   folder = "hireflow/resumes"
 ): Promise<UploadApiResponse> => {
+  if (isTestMockCloudinary()) {
+    const suffix = Date.now();
+    return {
+      public_id: `${folder}/${fileName}-${suffix}.pdf`,
+      secure_url: `https://res.cloudinary.com/test/raw/upload/${fileName}-${suffix}.pdf`,
+    } as UploadApiResponse;
+  }
+
   return new Promise((resolve, reject) => {
     const public_id = `${fileName}-${Date.now()}.pdf`;
 
@@ -139,7 +151,7 @@ export const uploadPrivatePdfToCloudinary = async (
 
 export const deletePrivatePdfFromCloudinary = async (publicId: string) => {
   try {
-    if (!publicId) return;
+    if (!publicId || isTestMockCloudinary()) return;
     await cloudinary.uploader.destroy(publicId, {
       resource_type: "raw",
       type: "private",
@@ -154,6 +166,13 @@ export const getSignedPrivatePdfUrl = (
   expiresInSeconds = 300
 ) => {
   const expiresAtUnix = Math.floor(Date.now() / 1000) + expiresInSeconds;
+  if (isTestMockCloudinary()) {
+    return {
+      url: `https://res.cloudinary.com/test/signed/${encodeURIComponent(publicId)}`,
+      expiresIn: expiresInSeconds,
+      expiresAt: new Date(expiresAtUnix * 1000).toISOString(),
+    };
+  }
   const url = cloudinary.utils.private_download_url(publicId, "", {
     resource_type: "raw",
     type: "private",

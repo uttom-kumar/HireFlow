@@ -70,3 +70,50 @@ export interface GetEmployerAnalyticsQuery {
   page?: number;
   limit?: number;
 }
+
+export interface AdminOverviewAnalyticsData {
+  days: AnalyticsDays;
+  range: string;
+  users: {
+    total: number;
+    byRole: {
+      CANDIDATE: number;
+      EMPLOYER: number;
+      SUPER_ADMIN: number;
+    };
+    byStatus: {
+      ACTIVE: number;
+      INACTIVE: number;
+      BLOCKED: number;
+    };
+  };
+  companies: {
+    total: number;
+    byStatus: {
+      PENDING: number;
+      APPROVED: number;
+      REJECTED: number;
+    };
+  };
+  jobs: {
+    total: number;
+    totalViews: number;
+    byStatus: {
+      DRAFT: number;
+      PUBLISHED: number;
+      CLOSED: number;
+    };
+    byModeration: {
+      ACTIVE: number;
+      HIDDEN: number;
+    };
+  };
+  applications: {
+    total: number;
+  };
+  applicationsOverTime: AnalyticsDailyTrendPoint[];
+}
+
+export interface GetAdminAnalyticsOverviewQuery {
+  days?: AnalyticsDays;
+}
