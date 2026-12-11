@@ -55,6 +55,14 @@ export const globalErrorHandler = async(err: any, req: Request, res: Response, n
                 ? "File size exceeds the allowed limit."
                 : err.message;
     }
+    else if (err.type === "entity.too.large" || err.status === 413) {
+        statusCode = 413;
+        message = "Request payload exceeds the allowed size limit.";
+    }
+    else if (err.type === "entity.parse.failed") {
+        statusCode = 400;
+        message = "Invalid JSON payload.";
+    }
     else if (err instanceof AppError) {
         statusCode = err.statusCode;
         message = err.message;

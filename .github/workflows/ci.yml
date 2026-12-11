@@ -73,3 +73,52 @@ jobs:
         env:
           NEXT_PUBLIC_API_URL: http://localhost:5000/api/v1
         run: npm run build
+
+  docker-ci:
+    name: Docker Image Build Check
+    needs: [server-ci, client-ci]
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build server Docker image (no push)
+        uses: docker/build-push-action@v6
+        with:
+          context: ./server
+          file: ./server/Dockerfile
+          push: false
+          load: true
+          tags: hireflow-server:ci
+          cache-from: type=gha,scope=server
+          cache-to: type=gha,scope=server,mode=max
+
+      - name: Verify server container runs as non-root
+        run: |
+          USER_NAME=$(docker run --rm hireflow-server:ci whoami)
+          echo "Server container user: $USER_NAME"
+          test "$USER_NAME" = "node"
+
+      - name: Build client Docker image (no push)
+        uses: docker/build-push-action@v6
+        with:
+          context: ./client
+          file: ./client/Dockerfile
+          push: false
+          load: true
+          tags: hireflow-client:ci
+          build-args: |
+            NEXT_PUBLIC_API_URL=http://localhost:5000/api/v1
+          cache-from: type=gha,scope=client
+          cache-to: type=gha,scope=client,mode=max
+
+      - name: Verify client container runs as non-root
+        run: |
+          USER_NAME=$(docker run --rm hireflow-client:ci whoami)
+          echo "Client container user: $USER_NAME"
+          test "$USER_NAME" = "nextjs"
+
