@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { toast } from "sonner";
+import { messageApi } from "@/features/messages/messageApi";
 import { notificationApi } from "@/features/notifications/notificationApi";
 import {
   playNotificationSound,
@@ -39,6 +40,8 @@ function getDomainTagsForNotification(type: NotificationType) {
     case "INTERVIEW_RESCHEDULED":
     case "INTERVIEW_CANCELLED":
       return ["Interview" as const];
+    case "MESSAGE_RECEIVED":
+      return ["Message" as const];
     default:
       return [];
   }
@@ -81,8 +84,19 @@ export function NotificationSocketListener() {
     const handleConnect = () => {
       if (hadConnectedRef.current) {
         invalidateNotifications();
+        dispatch(baseApi.util.invalidateTags(["Message"]));
       }
       hadConnectedRef.current = true;
+    };
+
+    const handleMessageEvent = (payload?: { applicationId?: string }) => {
+      dispatch(
+        messageApi.util.invalidateTags(
+          payload?.applicationId
+            ? [{ type: "Message", id: payload.applicationId }]
+            : ["Message"]
+        )
+      );
     };
 
     const handleNewNotification = (notification: INotification) => {
@@ -117,6 +131,8 @@ export function NotificationSocketListener() {
     socket.on("connect", handleConnect);
     socket.on("notification:new", handleNewNotification);
     socket.on("notification:sync", handleNotificationSync);
+    socket.on("message:new", handleMessageEvent);
+    socket.on("message:read", handleMessageEvent);
 
     if (!socket.connected) {
       socket.connect();
@@ -127,6 +143,8 @@ export function NotificationSocketListener() {
       socket.off("connect", handleConnect);
       socket.off("notification:new", handleNewNotification);
       socket.off("notification:sync", handleNotificationSync);
+      socket.off("message:new", handleMessageEvent);
+      socket.off("message:read", handleMessageEvent);
       if (socket.connected) {
         socket.disconnect();
       }

@@ -4,6 +4,7 @@ import {
   BarChart3,
   Briefcase,
   Building2,
+  CreditCard,
   LayoutDashboard,
   Users,
 } from "lucide-react";
@@ -38,6 +39,11 @@ const EMPLOYER_NAV: DashboardNavItem[] = [
     label: "Analytics",
     href: "/employer/analytics",
     icon: <BarChart3 className="h-4 w-4" />,
+  },
+  {
+    label: "Billing & Plan",
+    href: "/employer/billing",
+    icon: <CreditCard className="h-4 w-4" />,
   },
 ];
 

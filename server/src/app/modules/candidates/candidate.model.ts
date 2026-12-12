@@ -1,4 +1,5 @@
 import { model, Schema } from "mongoose";
+import { JobType, WorkMode } from "../jobs/job.interface";
 import { ICandidateProfile } from "./candidate.interface";
 
 const experienceSchema = new Schema(
@@ -28,6 +29,43 @@ const linksSchema = new Schema(
     github: { type: String, default: "", trim: true },
     linkedin: { type: String, default: "", trim: true },
     portfolio: { type: String, default: "", trim: true },
+  },
+  { _id: false }
+);
+
+const normalizeLowerUnique = (items: string[]) =>
+  Array.from(
+    new Set(items.map((item) => item.trim().toLowerCase()).filter(Boolean))
+  );
+
+const jobAlertSchema = new Schema(
+  {
+    enabled: { type: Boolean, default: false },
+    skills: {
+      type: [String],
+      default: [],
+      set: normalizeLowerUnique,
+    },
+    jobTypes: {
+      type: [String],
+      enum: Object.values(JobType),
+      default: [],
+    },
+    workModes: {
+      type: [String],
+      enum: Object.values(WorkMode),
+      default: [],
+    },
+    location: {
+      type: String,
+      default: "",
+      trim: true,
+    },
+    minSalary: {
+      type: Number,
+      default: null,
+      min: 0,
+    },
   },
   { _id: false }
 );
@@ -93,12 +131,25 @@ const candidateProfileSchema = new Schema<ICandidateProfile>(
       type: linksSchema,
       default: () => ({ github: "", linkedin: "", portfolio: "" }),
     },
+    jobAlert: {
+      type: jobAlertSchema,
+      default: () => ({
+        enabled: false,
+        skills: [],
+        jobTypes: [],
+        workModes: [],
+        location: "",
+        minSalary: null,
+      }),
+    },
   },
   {
     timestamps: true,
     versionKey: false,
   }
 );
+
+candidateProfileSchema.index({ "jobAlert.enabled": 1 });
 
 export const CandidateProfile = model<ICandidateProfile>(
   "CandidateProfile",

@@ -10,6 +10,7 @@ import { savedJobRoutes } from "../modules/applications/savedJob.route";
 import { analyticsRoutes } from "../modules/analytics/analytics.route";
 import { interviewRoutes } from "../modules/interviews/interview.route";
 import { notificationRoutes } from "../modules/notifications/notification.route";
+import { paymentRoutes } from "../modules/payments/payment.route";
 
 export const router = Router();
 
@@ -57,6 +58,10 @@ const moduleRoutes = [
   {
     path: "/analytics",
     route: analyticsRoutes,
+  },
+  {
+    path: "/payments",
+    route: paymentRoutes,
   },
 ];
 

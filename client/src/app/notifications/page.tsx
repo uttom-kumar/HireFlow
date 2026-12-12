@@ -59,6 +59,7 @@ const TYPE_LABELS: Record<NotificationType, string> = {
   INTERVIEW_SCHEDULED: "Interview",
   INTERVIEW_RESCHEDULED: "Interview Update",
   INTERVIEW_CANCELLED: "Interview Cancelled",
+  MESSAGE_RECEIVED: "Message",
 };
 
 function isFilterTab(value: unknown): value is NotificationFilterTab {

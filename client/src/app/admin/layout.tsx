@@ -4,6 +4,7 @@ import {
   BarChart3,
   Briefcase,
   Building2,
+  History,
   LayoutDashboard,
   Users,
 } from "lucide-react";
@@ -38,6 +39,11 @@ const ADMIN_NAV: DashboardNavItem[] = [
     label: "Analytics",
     href: "/admin/analytics",
     icon: <BarChart3 className="h-4 w-4" />,
+  },
+  {
+    label: "Audit Logs",
+    href: "/admin/audit-logs",
+    icon: <History className="h-4 w-4" />,
   },
 ];
 

@@ -135,6 +135,7 @@ export const jobApi = baseApi.injectEndpoints({
         { type: "Job", id },
         { type: "Job", id: "MY_COMPANY_LIST" },
         "Job",
+        "Subscription",
       ],
     }),
 

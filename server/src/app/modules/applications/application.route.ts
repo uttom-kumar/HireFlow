@@ -4,6 +4,8 @@ import { validateRequest } from "../../middleware/validateRequest";
 import { Role } from "../users/user.interface";
 import { InterviewController } from "../interviews/interview.controller";
 import { scheduleInterviewZodSchema } from "../interviews/interview.validation";
+import { MessageController } from "../messages/message.controller";
+import { sendMessageZodSchema } from "../messages/message.validation";
 import { ApplicationController } from "./application.controller";
 import {
   addApplicationNoteZodSchema,
@@ -61,6 +63,25 @@ router.get(
   "/:id/interviews",
   checkAuth(Role.CANDIDATE, Role.EMPLOYER),
   InterviewController.getApplicationInterviews
+);
+
+router.get(
+  "/:id/messages",
+  checkAuth(Role.CANDIDATE, Role.EMPLOYER),
+  MessageController.getApplicationMessages
+);
+
+router.post(
+  "/:id/messages",
+  checkAuth(Role.CANDIDATE, Role.EMPLOYER),
+  validateRequest(sendMessageZodSchema),
+  MessageController.sendApplicationMessage
+);
+
+router.patch(
+  "/:id/messages/read",
+  checkAuth(Role.CANDIDATE, Role.EMPLOYER),
+  MessageController.markApplicationMessagesRead
 );
 
 export const applicationRoutes = router;

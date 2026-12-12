@@ -4,12 +4,8 @@ import { DB_NAME } from "../../constants";
 const { EMAIL_HOST, EMAIL_PASS, EMAIL_PORT, EMAIL_SECURITY, EMAIL_USER } =
   envVars;
 
-export const EmailSend = async (
-  EmailTo: string,
-  EmailText: string,
-  EmailSubject: string
-) => {
-  let transport = nodemailer.createTransport({
+const createMailTransport = () =>
+  nodemailer.createTransport({
     service: "gmail",
     host: EMAIL_HOST,
     port: Number(EMAIL_PORT),
@@ -21,8 +17,30 @@ export const EmailSend = async (
     tls: { rejectUnauthorized: false },
   });
 
-  let mailOption = {
+export const sendHtmlEmail = async ({
+  to,
+  subject,
+  html,
+}: {
+  to: string;
+  subject: string;
+  html: string;
+}) => {
+  const transport = createMailTransport();
+  return transport.sendMail({
     from: `${DB_NAME}  ${EMAIL_USER}`,
+    to,
+    subject,
+    html,
+  });
+};
+
+export const EmailSend = async (
+  EmailTo: string,
+  EmailText: string,
+  EmailSubject: string
+) => {
+  return sendHtmlEmail({
     to: EmailTo,
     subject: EmailSubject,
     html: `<!DOCTYPE html>
@@ -121,6 +139,5 @@ export const EmailSend = async (
             </body>
             </html>
       `,
-  };
-  return await transport.sendMail(mailOption);
+  });
 };

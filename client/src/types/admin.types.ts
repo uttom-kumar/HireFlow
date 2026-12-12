@@ -84,3 +84,39 @@ export interface ModerateJobPayload {
   moderationStatus: JobModerationStatus;
   moderationReason?: string;
 }
+
+export type AuditAction =
+  | "COMPANY_APPROVED"
+  | "COMPANY_REJECTED"
+  | "USER_BLOCKED"
+  | "USER_UNBLOCKED"
+  | "JOB_HIDDEN"
+  | "JOB_RESTORED";
+
+export type AuditTargetType = "COMPANY" | "USER" | "JOB";
+
+export interface AuditLogMetadata {
+  previousStatus?: string;
+  nextStatus?: string;
+}
+
+export interface AdminAuditLogItem {
+  _id: string;
+  actorId: AdminJobUserSummary | string;
+  action: AuditAction;
+  targetType: AuditTargetType;
+  targetId: string;
+  targetLabel: string;
+  reason?: string;
+  metadata?: AuditLogMetadata;
+  createdAt: string;
+  updatedAt?: string;
+}
+
+export interface GetAdminAuditLogsQuery {
+  page?: number;
+  limit?: number;
+  action?: AuditAction;
+  targetType?: AuditTargetType;
+  search?: string;
+}

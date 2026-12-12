@@ -15,6 +15,34 @@ import { NotificationType } from "../notifications/notification.interface";
 import { NotificationServices } from "../notifications/notification.service";
 import { AccountStatus, Role } from "../users/user.interface";
 import { User } from "../users/user.model";
+import { AuditAction, AuditTargetType } from "./auditLog.interface";
+import { AuditLog } from "./auditLog.model";
+
+const recordAuditLog = async (entry: {
+  actorId: string;
+  action: AuditAction;
+  targetType: AuditTargetType;
+  targetId: Types.ObjectId | string;
+  targetLabel: string;
+  reason?: string;
+  metadata?: { previousStatus?: string; nextStatus?: string };
+}) => {
+  try {
+    await AuditLog.create({
+      actorId: new Types.ObjectId(entry.actorId),
+      action: entry.action,
+      targetType: entry.targetType,
+      targetId: new Types.ObjectId(entry.targetId.toString()),
+      targetLabel: entry.targetLabel.slice(0, 200),
+      reason: (entry.reason ?? "").slice(0, 500),
+      metadata: entry.metadata ?? {},
+    });
+  } catch (error) {
+    // Audit logging failures must never block primary admin actions
+    // eslint-disable-next-line no-console
+    console.error("Failed to record admin audit log:", error);
+  }
+};
 
 const getAdminCompanies = async (query: Record<string, unknown>) => {
   const { page, limit, skip } = parsePagination(query);
@@ -49,6 +77,7 @@ const getAdminCompanies = async (query: Record<string, unknown>) => {
 
 const verifyCompany = async (
   companyId: string,
+  adminUserId: string,
   payload: { status: VerifyStatus.APPROVED | VerifyStatus.REJECTED; rejectReason?: string }
 ) => {
   const company = await Company.findById(companyId);
@@ -57,6 +86,7 @@ const verifyCompany = async (
     throw new AppError(httpStatus.NOT_FOUND, "Company not found.");
   }
 
+  const previousStatus = company.verifyStatus;
   company.verifyStatus = payload.status;
   company.rejectReason =
     payload.status === VerifyStatus.REJECTED
@@ -64,6 +94,25 @@ const verifyCompany = async (
       : "";
 
   await company.save();
+
+  await recordAuditLog({
+    actorId: adminUserId,
+    action:
+      payload.status === VerifyStatus.APPROVED
+        ? AuditAction.COMPANY_APPROVED
+        : AuditAction.COMPANY_REJECTED,
+    targetType: AuditTargetType.COMPANY,
+    targetId: company._id,
+    targetLabel: company.name,
+    reason:
+      payload.status === VerifyStatus.REJECTED
+        ? (payload.rejectReason ?? "")
+        : "",
+    metadata: {
+      previousStatus,
+      nextStatus: payload.status,
+    },
+  });
 
   await NotificationServices.notifyCompanyMembers(
     company._id,
@@ -135,15 +184,40 @@ const updateUserStatus = async (
     );
   }
 
+  const existingUser = await User.findById(targetUserId)
+    .select("accountStatus name email")
+    .lean();
+
+  if (!existingUser) {
+    throw new AppError(httpStatus.NOT_FOUND, "User not found.");
+  }
+
   const updatedUser = await User.findByIdAndUpdate(
     targetUserId,
     { accountStatus },
-    { new: true, runValidators: true }
+    { returnDocument: "after", runValidators: true }
   ).select("-password");
 
   if (!updatedUser) {
     throw new AppError(httpStatus.NOT_FOUND, "User not found.");
   }
+
+  await recordAuditLog({
+    actorId: adminUserId,
+    action:
+      accountStatus === AccountStatus.BLOCKED
+        ? AuditAction.USER_BLOCKED
+        : AuditAction.USER_UNBLOCKED,
+    targetType: AuditTargetType.USER,
+    targetId: updatedUser._id,
+    targetLabel: updatedUser.email
+      ? `${updatedUser.name} (${updatedUser.email})`
+      : updatedUser.name,
+    metadata: {
+      previousStatus: existingUser.accountStatus,
+      nextStatus: accountStatus,
+    },
+  });
 
   return updatedUser;
 };
@@ -231,6 +305,9 @@ const moderateJob = async (
     throw new AppError(httpStatus.NOT_FOUND, "Job not found.");
   }
 
+  const previousModerationStatus =
+    job.moderationStatus ?? JobModerationStatus.ACTIVE;
+
   job.moderationStatus = payload.moderationStatus;
   job.moderationReason =
     payload.moderationStatus === JobModerationStatus.HIDDEN
@@ -240,6 +317,25 @@ const moderateJob = async (
   job.moderatedAt = new Date();
 
   await job.save();
+
+  await recordAuditLog({
+    actorId: adminUserId,
+    action:
+      payload.moderationStatus === JobModerationStatus.HIDDEN
+        ? AuditAction.JOB_HIDDEN
+        : AuditAction.JOB_RESTORED,
+    targetType: AuditTargetType.JOB,
+    targetId: job._id,
+    targetLabel: job.title,
+    reason:
+      payload.moderationStatus === JobModerationStatus.HIDDEN
+        ? (payload.moderationReason ?? "")
+        : "",
+    metadata: {
+      previousStatus: previousModerationStatus,
+      nextStatus: payload.moderationStatus,
+    },
+  });
 
   const jobCompany = await Company.findById(job.companyId)
     .select("ownerId")
@@ -273,6 +369,51 @@ const moderateJob = async (
   return job;
 };
 
+const getAuditLogs = async (query: Record<string, unknown>) => {
+  const { page, limit, skip } = parsePagination(query);
+  const filter: Record<string, unknown> = {};
+
+  if (typeof query.action === "string" && query.action.trim()) {
+    const action = query.action.trim().toUpperCase() as AuditAction;
+    if (!Object.values(AuditAction).includes(action)) {
+      throw new AppError(httpStatus.BAD_REQUEST, "Invalid audit action filter.");
+    }
+    filter.action = action;
+  }
+
+  if (typeof query.targetType === "string" && query.targetType.trim()) {
+    const targetType = query.targetType.trim().toUpperCase() as AuditTargetType;
+    if (!Object.values(AuditTargetType).includes(targetType)) {
+      throw new AppError(
+        httpStatus.BAD_REQUEST,
+        "Invalid audit targetType filter."
+      );
+    }
+    filter.targetType = targetType;
+  }
+
+  const rawSearch = sanitizeSearchQuery(query.search);
+  if (rawSearch) {
+    const safeRegex = new RegExp(escapeRegex(rawSearch), "i");
+    filter.$or = [{ targetLabel: safeRegex }, { reason: safeRegex }];
+  }
+
+  const [logs, total] = await Promise.all([
+    AuditLog.find(filter)
+      .populate("actorId", "name email username")
+      .sort({ createdAt: -1, _id: -1 })
+      .skip(skip)
+      .limit(limit)
+      .lean(),
+    AuditLog.countDocuments(filter),
+  ]);
+
+  return {
+    logs,
+    meta: buildMeta(page, limit, total),
+  };
+};
+
 export const AdminServices = {
   getAdminCompanies,
   verifyCompany,
@@ -280,4 +421,5 @@ export const AdminServices = {
   updateUserStatus,
   getAdminJobs,
   moderateJob,
+  getAuditLogs,
 };

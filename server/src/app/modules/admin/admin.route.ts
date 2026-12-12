@@ -50,4 +50,10 @@ router.patch(
   AdminController.moderateJob
 );
 
+router.get(
+  "/audit-logs",
+  checkAuth(Role.SUPER_ADMIN),
+  AdminController.getAuditLogs
+);
+
 export const adminRoutes = router;

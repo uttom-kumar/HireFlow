@@ -22,8 +22,10 @@ const getAdminCompanies = catchAsyncHandler(
 );
 
 const verifyCompany = catchAsyncHandler(async (req: Request, res: Response) => {
+  const decodedToken = req.user as JwtPayload;
   const company = await AdminServices.verifyCompany(
     req.params.id as string,
+    decodedToken.userId,
     req.body
   );
 
@@ -97,6 +99,20 @@ const moderateJob = catchAsyncHandler(async (req: Request, res: Response) => {
   });
 });
 
+const getAuditLogs = catchAsyncHandler(async (req: Request, res: Response) => {
+  const result = await AdminServices.getAuditLogs(
+    req.query as Record<string, unknown>
+  );
+
+  sendResponse(res, {
+    statusCode: httpStatus.OK,
+    success: true,
+    message: "Audit logs retrieved successfully.",
+    data: result.logs,
+    meta: result.meta,
+  });
+});
+
 export const AdminController = {
   getAdminCompanies,
   verifyCompany,
@@ -104,4 +120,5 @@ export const AdminController = {
   updateUserStatus,
   getAdminJobs,
   moderateJob,
+  getAuditLogs,
 };

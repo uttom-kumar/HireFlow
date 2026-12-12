@@ -6,8 +6,39 @@ import {
   uploadPrivatePdfToCloudinary,
 } from "../../config/cloudinary.config";
 import AppError from "../../errorHelpers/appError";
-import { ICandidateProfile } from "./candidate.interface";
+import { ICandidateJobAlert, ICandidateProfile } from "./candidate.interface";
 import { CandidateProfile } from "./candidate.model";
+import { UpdateJobAlertInput } from "./candidate.validation";
+
+const DEFAULT_JOB_ALERT: ICandidateJobAlert = {
+  enabled: false,
+  skills: [],
+  jobTypes: [],
+  workModes: [],
+  location: "",
+  minSalary: null,
+};
+
+const normalizeJobAlertResponse = (
+  jobAlert?: Partial<ICandidateJobAlert> | null,
+  profileSkills?: string[]
+) => {
+  const normalized: ICandidateJobAlert = {
+    enabled: Boolean(jobAlert?.enabled),
+    skills: jobAlert?.skills ?? [],
+    jobTypes: jobAlert?.jobTypes ?? [],
+    workModes: jobAlert?.workModes ?? [],
+    location: jobAlert?.location ?? "",
+    minSalary: jobAlert?.minSalary ?? null,
+  };
+
+  return {
+    ...normalized,
+    profileSkills: profileSkills ?? [],
+    effectiveSkills:
+      normalized.skills.length > 0 ? normalized.skills : (profileSkills ?? []),
+  };
+};
 
 const cleanupUnusedResume = async (userId: string, resumePublicId?: string) => {
   if (!resumePublicId) return;
@@ -55,6 +86,7 @@ const getMyProfile = async (userId: string) => {
       location: "",
       expectedSalary: null,
       links: { github: "", linkedin: "", portfolio: "" },
+      jobAlert: { ...DEFAULT_JOB_ALERT },
       hasResume: false,
     };
   }
@@ -177,10 +209,59 @@ const getMyResumeSignedUrl = async (userId: string) => {
   return getSignedPrivatePdfUrl(profile.resumePublicId, 300);
 };
 
+const getMyJobAlert = async (userId: string) => {
+  const profile = await CandidateProfile.findOne({ userId })
+    .select("skills jobAlert")
+    .lean();
+
+  return normalizeJobAlertResponse(profile?.jobAlert, profile?.skills);
+};
+
+const updateMyJobAlert = async (
+  userId: string,
+  payload: UpdateJobAlertInput
+) => {
+  const existing = await CandidateProfile.findOne({ userId })
+    .select("skills jobAlert")
+    .lean();
+
+  const nextAlert: ICandidateJobAlert = {
+    enabled: payload.enabled,
+    skills: payload.skills ?? existing?.jobAlert?.skills ?? [],
+    jobTypes: payload.jobTypes ?? existing?.jobAlert?.jobTypes ?? [],
+    workModes: payload.workModes ?? existing?.jobAlert?.workModes ?? [],
+    location:
+      payload.location !== undefined
+        ? payload.location
+        : (existing?.jobAlert?.location ?? ""),
+    minSalary:
+      payload.minSalary !== undefined
+        ? payload.minSalary
+        : (existing?.jobAlert?.minSalary ?? null),
+  };
+
+  const updated = await CandidateProfile.findOneAndUpdate(
+    { userId },
+    { $set: { jobAlert: nextAlert } },
+    {
+      upsert: true,
+      returnDocument: "after",
+      runValidators: true,
+      setDefaultsOnInsert: true,
+    }
+  )
+    .select("skills jobAlert")
+    .lean();
+
+  return normalizeJobAlertResponse(updated?.jobAlert, updated?.skills);
+};
+
 export const CandidateServices = {
   getMyProfile,
   upsertMyProfile,
   uploadResume,
   deleteMyResume,
   getMyResumeSignedUrl,
+  getMyJobAlert,
+  updateMyJobAlert,
 };

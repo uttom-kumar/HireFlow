@@ -4,7 +4,10 @@ import { checkAuth } from "../../middleware/checkAuth";
 import { validateRequest } from "../../middleware/validateRequest";
 import { Role } from "../users/user.interface";
 import { CandidateController } from "./candidate.controller";
-import { upsertCandidateProfileZodSchema } from "./candidate.validation";
+import {
+  updateJobAlertZodSchema,
+  upsertCandidateProfileZodSchema,
+} from "./candidate.validation";
 
 const router = express.Router();
 
@@ -38,6 +41,19 @@ router.delete(
   "/resume",
   checkAuth(Role.CANDIDATE),
   CandidateController.deleteMyResume
+);
+
+router.get(
+  "/job-alerts",
+  checkAuth(Role.CANDIDATE),
+  CandidateController.getMyJobAlert
+);
+
+router.put(
+  "/job-alerts",
+  checkAuth(Role.CANDIDATE),
+  validateRequest(updateJobAlertZodSchema),
+  CandidateController.updateMyJobAlert
 );
 
 export const candidateRoutes = router;

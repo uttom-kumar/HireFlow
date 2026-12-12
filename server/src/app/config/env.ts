@@ -26,6 +26,10 @@ interface EnvConfig {
   VAPID_PUBLIC_KEY?: string;
   VAPID_PRIVATE_KEY?: string;
   VAPID_SUBJECT?: string;
+  SSLCOMMERZ_STORE_ID?: string;
+  SSLCOMMERZ_STORE_PASSWD?: string;
+  SSLCOMMERZ_IS_LIVE?: string;
+  BACKEND_URL?: string;
 }
 
 const loadEnvVariables = (): EnvConfig => {
@@ -81,6 +85,11 @@ const loadEnvVariables = (): EnvConfig => {
     VAPID_PUBLIC_KEY: process.env.VAPID_PUBLIC_KEY?.trim() || undefined,
     VAPID_PRIVATE_KEY: process.env.VAPID_PRIVATE_KEY?.trim() || undefined,
     VAPID_SUBJECT: process.env.VAPID_SUBJECT?.trim() || undefined,
+    SSLCOMMERZ_STORE_ID: process.env.SSLCOMMERZ_STORE_ID?.trim() || undefined,
+    SSLCOMMERZ_STORE_PASSWD:
+      process.env.SSLCOMMERZ_STORE_PASSWD?.trim() || undefined,
+    SSLCOMMERZ_IS_LIVE: process.env.SSLCOMMERZ_IS_LIVE?.trim() || undefined,
+    BACKEND_URL: process.env.BACKEND_URL?.trim() || undefined,
 
   };
 };

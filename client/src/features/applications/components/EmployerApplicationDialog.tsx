@@ -80,6 +80,7 @@ import {
   useGetApplicationInterviewsQuery,
   useUpdateInterviewStatusMutation,
 } from "@/features/interviews/interviewApi";
+import { ApplicationChatPanel } from "@/features/messages/components/ApplicationChatPanel";
 import { getApiErrorMessage } from "@/lib/apiClient";
 import { getSafeHttpUrl } from "@/lib/utils";
 import type {
@@ -1008,6 +1009,14 @@ export function EmployerApplicationDialog({
                 </div>
               </form>
             </div>
+
+            <Separator />
+
+            <ApplicationChatPanel
+              applicationId={application._id}
+              isWithdrawn={application.stage === "WITHDRAWN"}
+              heading="Chat with Candidate"
+            />
           </div>
         )}
       </DialogContent>

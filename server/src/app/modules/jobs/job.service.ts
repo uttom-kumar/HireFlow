@@ -21,7 +21,9 @@ import {
   WorkMode,
 } from "./job.interface";
 import { Role } from "../users/user.interface";
+import { PaymentServices } from "../payments/payment.service";
 import { Job } from "./job.model";
+import { JobAlertServices } from "./jobAlert.service";
 import { JobView } from "./jobView.model";
 import { calculateMatch } from "./match.utils";
 
@@ -461,10 +463,21 @@ const updateJobStatus = async (
         "Job deadline must be in the future to publish."
       );
     }
+
+    if (job.status !== JobStatus.PUBLISHED) {
+      await PaymentServices.enforceCompanyJobPublishLimit(job.companyId);
+    }
   }
 
+  const wasPublished = job.status === JobStatus.PUBLISHED;
   job.status = status;
   await job.save();
+
+  if (!wasPublished && status === JobStatus.PUBLISHED) {
+    await JobAlertServices.notifyMatchingCandidatesForPublishedJob(
+      job._id.toString()
+    );
+  }
 
   return job;
 };

@@ -65,6 +65,35 @@ const getMyResumeSignedUrl = catchAsyncHandler(
   }
 );
 
+const getMyJobAlert = catchAsyncHandler(async (req: Request, res: Response) => {
+  const decodedToken = req.user as JwtPayload;
+  const result = await CandidateServices.getMyJobAlert(decodedToken.userId);
+
+  sendResponse(res, {
+    statusCode: httpStatus.OK,
+    success: true,
+    message: "Job alert preferences retrieved successfully.",
+    data: result,
+  });
+});
+
+const updateMyJobAlert = catchAsyncHandler(
+  async (req: Request, res: Response) => {
+    const decodedToken = req.user as JwtPayload;
+    const result = await CandidateServices.updateMyJobAlert(
+      decodedToken.userId,
+      req.body
+    );
+
+    sendResponse(res, {
+      statusCode: httpStatus.OK,
+      success: true,
+      message: "Job alert preferences saved successfully.",
+      data: result,
+    });
+  }
+);
+
 const deleteMyResume = catchAsyncHandler(
   async (req: Request, res: Response) => {
     const decodedToken = req.user as JwtPayload;
@@ -85,4 +114,6 @@ export const CandidateController = {
   uploadResume,
   deleteMyResume,
   getMyResumeSignedUrl,
+  getMyJobAlert,
+  updateMyJobAlert,
 };

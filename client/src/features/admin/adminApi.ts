@@ -1,8 +1,10 @@
 import { baseApi } from "@/store/api/baseApi";
 import type {
+  AdminAuditLogItem,
   AdminCompanyItem,
   AdminJobItem,
   AdminUserItem,
+  GetAdminAuditLogsQuery,
   GetAdminCompaniesQuery,
   GetAdminJobsQuery,
   GetAdminUsersQuery,
@@ -30,6 +32,7 @@ function buildQueryString(params: Record<string, string | number | undefined>) {
 }
 
 export const adminApi = baseApi.injectEndpoints({
+  overrideExisting: process.env.NODE_ENV === "development",
   endpoints: (builder) => ({
     getAdminCompanies: builder.query<
       PaginatedApiResponse<AdminCompanyItem[]>,
@@ -72,6 +75,7 @@ export const adminApi = baseApi.injectEndpoints({
           { type: "Company", id },
           { type: "Company", id: "ADMIN_LIST" },
           "Company",
+          "AuditLog",
         ],
       }
     ),
@@ -116,6 +120,7 @@ export const adminApi = baseApi.injectEndpoints({
       invalidatesTags: (_result, _error, { id }) => [
         { type: "AdminUsers", id },
         { type: "AdminUsers", id: "LIST" },
+        "AuditLog",
       ],
     }),
 
@@ -161,7 +166,28 @@ export const adminApi = baseApi.injectEndpoints({
         { type: "Job", id },
         { type: "Job", id: "ADMIN_LIST" },
         "Job",
+        "AuditLog",
       ],
+    }),
+
+    getAdminAuditLogs: builder.query<
+      PaginatedApiResponse<AdminAuditLogItem[]>,
+      GetAdminAuditLogsQuery | void
+    >({
+      query: (params) => {
+        const queryString = buildQueryString({
+          page: params?.page,
+          limit: params?.limit,
+          action: params?.action,
+          targetType: params?.targetType,
+          search: params?.search,
+        });
+        return {
+          url: `/admin/audit-logs${queryString}`,
+          method: "GET",
+        };
+      },
+      providesTags: ["AuditLog"],
     }),
   }),
 });
@@ -173,4 +199,5 @@ export const {
   useUpdateUserStatusMutation,
   useGetAdminJobsQuery,
   useModerateJobMutation,
+  useGetAdminAuditLogsQuery,
 } = adminApi;

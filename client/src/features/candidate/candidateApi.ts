@@ -1,13 +1,16 @@
 import { baseApi } from "@/store/api/baseApi";
 import type { ApiResponse } from "@/types/api.types";
 import type {
+  ICandidateJobAlertResponse,
   ICandidateProfile,
   ResumeUploadResponse,
   SignedResumeUrlResponse,
+  UpdateJobAlertRequest,
   UpsertCandidateProfileRequest,
 } from "@/types/candidate.types";
 
 export const candidateApi = baseApi.injectEndpoints({
+  overrideExisting: process.env.NODE_ENV === "development",
   endpoints: (builder) => ({
     getMyCandidateProfile: builder.query<ApiResponse<ICandidateProfile>, void>({
       query: () => ({
@@ -62,6 +65,26 @@ export const candidateApi = baseApi.injectEndpoints({
       }),
       invalidatesTags: ["CandidateProfile"],
     }),
+
+    getMyJobAlert: builder.query<ApiResponse<ICandidateJobAlertResponse>, void>({
+      query: () => ({
+        url: "/candidate/job-alerts",
+        method: "GET",
+      }),
+      providesTags: ["CandidateProfile"],
+    }),
+
+    updateMyJobAlert: builder.mutation<
+      ApiResponse<ICandidateJobAlertResponse>,
+      UpdateJobAlertRequest
+    >({
+      query: (body) => ({
+        url: "/candidate/job-alerts",
+        method: "PUT",
+        body,
+      }),
+      invalidatesTags: ["CandidateProfile"],
+    }),
   }),
 });
 
@@ -71,4 +94,6 @@ export const {
   useUploadCandidateResumeMutation,
   useDeleteCandidateResumeMutation,
   useLazyGetMyResumeSignedUrlQuery,
+  useGetMyJobAlertQuery,
+  useUpdateMyJobAlertMutation,
 } = candidateApi;

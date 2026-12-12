@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { JobType, WorkMode } from "../jobs/job.interface";
 
 const optionalUrlSchema = z
   .union([
@@ -120,3 +121,36 @@ export const upsertCandidateProfileZodSchema = z.object({
     })
     .optional(),
 });
+
+export const updateJobAlertZodSchema = z.object({
+  enabled: z.boolean({ message: "Alert enabled status must be a boolean." }),
+  skills: z
+    .array(z.string().trim().min(1))
+    .max(50, { message: "Cannot exceed 50 alert skills." })
+    .transform((skills) =>
+      Array.from(
+        new Set(skills.map((skill) => skill.trim().toLowerCase()).filter(Boolean))
+      )
+    )
+    .optional(),
+  jobTypes: z
+    .array(z.enum(Object.values(JobType) as [JobType, ...JobType[]]))
+    .transform((items) => Array.from(new Set(items)))
+    .optional(),
+  workModes: z
+    .array(z.enum(Object.values(WorkMode) as [WorkMode, ...WorkMode[]]))
+    .transform((items) => Array.from(new Set(items)))
+    .optional(),
+  location: z
+    .string({ message: "Preferred location must be a string." })
+    .trim()
+    .max(120, { message: "Preferred location cannot exceed 120 characters." })
+    .optional(),
+  minSalary: z
+    .number({ message: "Minimum salary must be a number." })
+    .min(0, { message: "Minimum salary cannot be negative." })
+    .nullable()
+    .optional(),
+});
+
+export type UpdateJobAlertInput = z.infer<typeof updateJobAlertZodSchema>;

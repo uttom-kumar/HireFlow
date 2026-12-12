@@ -26,6 +26,7 @@ import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useGetApplicationByIdQuery } from "@/features/applications/applicationApi";
 import { useGetApplicationInterviewsQuery } from "@/features/interviews/interviewApi";
+import { ApplicationChatPanel } from "@/features/messages/components/ApplicationChatPanel";
 import { getApiErrorMessage } from "@/lib/apiClient";
 import { getSafeHttpUrl } from "@/lib/utils";
 import type {
@@ -290,6 +291,14 @@ export function ApplicationDetailsDialog({
                 </ol>
               )}
             </div>
+
+            <Separator />
+
+            <ApplicationChatPanel
+              applicationId={application._id}
+              isWithdrawn={application.stage === "WITHDRAWN"}
+              heading="Messages with Hiring Team"
+            />
           </div>
         )}
       </DialogContent>

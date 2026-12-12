@@ -8,7 +8,8 @@ export type NotificationType =
   | "TEAM_INVITED"
   | "INTERVIEW_SCHEDULED"
   | "INTERVIEW_RESCHEDULED"
-  | "INTERVIEW_CANCELLED";
+  | "INTERVIEW_CANCELLED"
+  | "MESSAGE_RECEIVED";
 
 export interface INotification {
   _id: string;

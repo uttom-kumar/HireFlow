@@ -1,3 +1,5 @@
+import type { JobType, WorkMode } from "@/types/job.types";
+
 export interface ICandidateExperience {
   company: string;
   title: string;
@@ -56,4 +58,27 @@ export interface SignedResumeUrlResponse {
   url: string;
   expiresIn: number;
   expiresAt: string;
+}
+
+export interface ICandidateJobAlert {
+  enabled: boolean;
+  skills: string[];
+  jobTypes: JobType[];
+  workModes: WorkMode[];
+  location?: string;
+  minSalary?: number | null;
+}
+
+export interface ICandidateJobAlertResponse extends ICandidateJobAlert {
+  profileSkills: string[];
+  effectiveSkills: string[];
+}
+
+export interface UpdateJobAlertRequest {
+  enabled: boolean;
+  skills?: string[];
+  jobTypes?: JobType[];
+  workModes?: WorkMode[];
+  location?: string;
+  minSalary?: number | null;
 }

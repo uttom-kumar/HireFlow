@@ -55,6 +55,7 @@ import {
   useGetMyCompanyJobsQuery,
   useUpdateJobStatusMutation,
 } from "@/features/jobs/jobApi";
+import { useGetMySubscriptionQuery } from "@/features/payments/paymentApi";
 import { getApiErrorMessage } from "@/lib/apiClient";
 import type { IJob, JobStatus } from "@/types/job.types";
 
@@ -121,6 +122,11 @@ export default function EmployerJobsPage() {
   } = useGetMyCompanyQuery();
 
   const company = companyRes?.data;
+  const { data: subscriptionRes } = useGetMySubscriptionQuery(undefined, {
+    skip: !company,
+  });
+  const subscription = subscriptionRes?.data;
+
   const companyErrorStatus = (companyError as FetchBaseQueryError | undefined)
     ?.status;
   const isCompanyMissing =
@@ -265,6 +271,23 @@ export default function EmployerJobsPage() {
             Manage draft, published, and closed job openings for{" "}
             {company?.name ?? "your company"}.
           </p>
+          {subscription && (
+            <p className="mt-1 text-xs text-muted-foreground">
+              Plan quota:{" "}
+              <span className="font-medium text-foreground">
+                {subscription.activePublishedJobs} / {subscription.jobLimit}
+              </span>{" "}
+              active published jobs ({subscription.plan}){" "}
+              <Link
+                href="/employer/billing"
+                className="font-medium text-primary hover:underline"
+              >
+                {subscription.remainingSlots === 0
+                  ? "Upgrade plan"
+                  : "Manage plan"}
+              </Link>
+            </p>
+          )}
         </div>
 
         <Button nativeButton={false} render={<Link href="/employer/jobs/new" />}>
