@@ -43,3 +43,20 @@ export interface GetNotificationsQuery {
 export interface UnreadCountResponse {
   unreadCount: number;
 }
+
+export interface VapidPublicKeyResponse {
+  enabled: boolean;
+  publicKey: string | null;
+}
+
+export interface PushSubscriptionPayload {
+  endpoint: string;
+  keys: {
+    p256dh: string;
+    auth: string;
+  };
+}
+
+export interface PushUnsubscribePayload {
+  endpoint: string;
+}

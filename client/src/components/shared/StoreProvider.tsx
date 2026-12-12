@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { Provider } from "react-redux";
 import { authApi } from "@/features/auth/authApi";
+import { NotificationSocketListener } from "@/features/notifications/components/NotificationSocketListener";
 import { AppStore, makeStore } from "@/store/store";
 
 const globalStoreRegistry = globalThis as typeof globalThis & {
@@ -41,6 +42,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   return (
     <Provider store={store} key={storeKey}>
+      <NotificationSocketListener />
       {children}
     </Provider>
   );

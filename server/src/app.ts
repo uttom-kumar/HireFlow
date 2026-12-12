@@ -2,6 +2,9 @@ import "./app/interfaces";
 import express, { Request, Response } from "express";
 import cookieParser from "cookie-parser";
 import cors from "cors";
+import helmet from "helmet";
+import mongoose from "mongoose";
+import { getAllowedOrigins, normalizeOrigin } from "./app/config/cors";
 import { envVars } from "./app/config/env";
 import AppError from "./app/errorHelpers/appError";
 import { globalErrorHandler } from "./app/middleware/globalErrorHandler";
@@ -11,25 +14,8 @@ import { DB_NAME } from "./constants";
 import 'dotenv/config';
 
 const BODY_SIZE_LIMIT = "1mb";
-const DEV_LOCAL_ORIGINS = ["http://localhost:3000", "http://localhost:3001"];
 
-const normalizeOrigin = (url: string): string => url.trim().replace(/\/+$/, "");
-
-export const getAllowedOrigins = (
-  nodeEnv: string = envVars.NODE_ENV,
-  frontendUrl: string = envVars.FRONTEND_URL
-): string[] => {
-  const configuredOrigins = frontendUrl
-    .split(",")
-    .map(normalizeOrigin)
-    .filter(Boolean);
-
-  if (nodeEnv === "production") {
-    return Array.from(new Set(configuredOrigins));
-  }
-
-  return Array.from(new Set([...configuredOrigins, ...DEV_LOCAL_ORIGINS]));
-};
+export { getAllowedOrigins };
 
 const allowedOriginsSet = new Set(getAllowedOrigins());
 

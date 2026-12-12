@@ -4,7 +4,10 @@ import type {
   GetNotificationsQuery,
   INotification,
   PaginatedNotificationsResponse,
+  PushSubscriptionPayload,
+  PushUnsubscribePayload,
   UnreadCountResponse,
+  VapidPublicKeyResponse,
 } from "@/types/notification.types";
 
 function buildQueryString(params?: GetNotificationsQuery) {
@@ -80,6 +83,37 @@ export const notificationApi = baseApi.injectEndpoints({
         "Notification",
       ],
     }),
+
+    getVapidPublicKey: builder.query<ApiResponse<VapidPublicKeyResponse>, void>(
+      {
+        query: () => ({
+          url: "/notifications/push/vapid-public-key",
+          method: "GET",
+        }),
+      }
+    ),
+
+    subscribePush: builder.mutation<
+      ApiResponse<{ _id: string; endpoint: string }>,
+      PushSubscriptionPayload
+    >({
+      query: (body) => ({
+        url: "/notifications/push/subscribe",
+        method: "POST",
+        body,
+      }),
+    }),
+
+    unsubscribePush: builder.mutation<
+      ApiResponse<{ deletedCount: number }>,
+      PushUnsubscribePayload
+    >({
+      query: (body) => ({
+        url: "/notifications/push/unsubscribe",
+        method: "DELETE",
+        body,
+      }),
+    }),
   }),
 });
 
@@ -88,4 +122,7 @@ export const {
   useGetUnreadNotificationCountQuery,
   useMarkNotificationReadMutation,
   useMarkAllNotificationsReadMutation,
+  useGetVapidPublicKeyQuery,
+  useSubscribePushMutation,
+  useUnsubscribePushMutation,
 } = notificationApi;

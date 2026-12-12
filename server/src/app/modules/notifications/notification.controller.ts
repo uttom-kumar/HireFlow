@@ -66,9 +66,58 @@ const markAllAsRead = catchAsyncHandler(async (req: Request, res: Response) => {
   });
 });
 
+const getPushPublicKey = catchAsyncHandler(
+  async (_req: Request, res: Response) => {
+    const result = NotificationServices.getVapidPublicKeyInfo();
+
+    sendResponse(res, {
+      statusCode: httpStatus.OK,
+      success: true,
+      message: "Push public key retrieved successfully.",
+      data: result,
+    });
+  }
+);
+
+const subscribePush = catchAsyncHandler(async (req: Request, res: Response) => {
+  const decodedToken = req.user as JwtPayload;
+  const subscription = await NotificationServices.subscribePush(
+    decodedToken.userId,
+    req.body,
+    req.get("user-agent")
+  );
+
+  sendResponse(res, {
+    statusCode: httpStatus.OK,
+    success: true,
+    message: "Push subscription saved successfully.",
+    data: subscription,
+  });
+});
+
+const unsubscribePush = catchAsyncHandler(
+  async (req: Request, res: Response) => {
+    const decodedToken = req.user as JwtPayload;
+    const result = await NotificationServices.unsubscribePush(
+      decodedToken.userId,
+      req.body.endpoint
+    );
+
+    sendResponse(res, {
+      statusCode: httpStatus.OK,
+      success: true,
+      message: "Push subscription removed successfully.",
+      data: result,
+    });
+  }
+);
+
 export const NotificationController = {
   getMyNotifications,
   getUnreadCount,
   markAsRead,
   markAllAsRead,
+  getPushPublicKey,
+  subscribePush,
+  unsubscribePush,
 };

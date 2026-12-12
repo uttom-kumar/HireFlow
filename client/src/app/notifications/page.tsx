@@ -30,6 +30,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { getDashboardPathByRole } from "@/features/auth/auth.utils";
 import { ProtectedRoute } from "@/features/auth/components/ProtectedRoute";
+import { DesktopPushToggle } from "@/features/notifications/components/DesktopPushToggle";
+import { NotificationSoundToggle } from "@/features/notifications/components/NotificationSoundToggle";
 import {
   useGetMyNotificationsQuery,
   useGetUnreadNotificationCountQuery,
@@ -197,6 +199,9 @@ function NotificationsContent() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            <NotificationSoundToggle />
+            <DesktopPushToggle />
+
             <Tabs value={filterTab} onValueChange={handleTabChange}>
               <TabsList>
                 <TabsTrigger value="ALL">All</TabsTrigger>

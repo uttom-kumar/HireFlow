@@ -23,6 +23,9 @@ interface EnvConfig {
 
   SUPER_ADMIN_EMAIL?: string;
   SUPER_ADMIN_PASSWORD?: string;
+  VAPID_PUBLIC_KEY?: string;
+  VAPID_PRIVATE_KEY?: string;
+  VAPID_SUBJECT?: string;
 }
 
 const loadEnvVariables = (): EnvConfig => {
@@ -75,6 +78,9 @@ const loadEnvVariables = (): EnvConfig => {
 
     SUPER_ADMIN_PASSWORD: process.env.SUPER_ADMIN_PASSWORD as string,
     SUPER_ADMIN_EMAIL: process.env.SUPER_ADMIN_EMAIL as string,
+    VAPID_PUBLIC_KEY: process.env.VAPID_PUBLIC_KEY?.trim() || undefined,
+    VAPID_PRIVATE_KEY: process.env.VAPID_PRIVATE_KEY?.trim() || undefined,
+    VAPID_SUBJECT: process.env.VAPID_SUBJECT?.trim() || undefined,
 
   };
 };

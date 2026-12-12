@@ -16,6 +16,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
+import { DesktopPushToggle } from "@/features/notifications/components/DesktopPushToggle";
+import { NotificationSoundToggle } from "@/features/notifications/components/NotificationSoundToggle";
 import {
   useGetMyNotificationsQuery,
   useGetUnreadNotificationCountQuery,
@@ -143,22 +145,26 @@ export function NotificationBell() {
             <span className="text-sm font-semibold text-foreground">
               Notifications
             </span>
-            {unreadCount > 0 && (
-              <Button
-                type="button"
-                variant="ghost"
-                size="xs"
-                disabled={isMarkingAll}
-                onClick={handleMarkAllRead}
-              >
-                {isMarkingAll ? (
-                  <Loader2 className="size-3 animate-spin" />
-                ) : (
-                  <CheckCheck className="size-3" />
-                )}
-                <span>Mark all read</span>
-              </Button>
-            )}
+            <div className="flex items-center gap-1.5">
+              <NotificationSoundToggle compact />
+              <DesktopPushToggle compact />
+              {unreadCount > 0 && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="xs"
+                  disabled={isMarkingAll}
+                  onClick={handleMarkAllRead}
+                >
+                  {isMarkingAll ? (
+                    <Loader2 className="size-3 animate-spin" />
+                  ) : (
+                    <CheckCheck className="size-3" />
+                  )}
+                  <span>Mark all read</span>
+                </Button>
+              )}
+            </div>
           </DropdownMenuLabel>
         </DropdownMenuGroup>
 

@@ -138,10 +138,10 @@ Prottek module: `interface → model → validation → service → controller �
 - [☑️] Notification, email queue, chat, interview schedule
 
 ### Phase 5: Pro (week 9-10)
-- [ ] Analytics, AI match score, payment
+- [☑️] Analytics, AI match score, payment
 
 ### Phase 6: Production (week 11-12)
-- [ ] Test, Docker, CI/CD, deploy, README
+- [☑️] Test, Docker, CI/CD, deploy, README
 
 **Week 6 er sheshe MVP deploy kore job e apply shuru korun.**
 

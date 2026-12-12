@@ -22,3 +22,16 @@ export interface INotification {
   createdAt?: Date;
   updatedAt?: Date;
 }
+
+export interface IPushSubscription {
+  _id?: Types.ObjectId;
+  userId: Types.ObjectId;
+  endpoint: string;
+  keys: {
+    p256dh: string;
+    auth: string;
+  };
+  userAgent?: string;
+  createdAt?: Date;
+  updatedAt?: Date;
+}

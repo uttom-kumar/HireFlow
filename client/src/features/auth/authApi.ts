@@ -1,3 +1,4 @@
+import { cleanupPushOnLogout } from "@/lib/webPush";
 import { baseApi } from "@/store/api/baseApi";
 import { ApiResponse } from "@/types/api.types";
 import {
@@ -49,6 +50,7 @@ export const authApi = baseApi.injectEndpoints({
         method: "POST",
       }),
       async onQueryStarted(_arg, { dispatch, queryFulfilled }) {
+        await cleanupPushOnLogout();
         try {
           await queryFulfilled;
         } finally {

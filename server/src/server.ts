@@ -3,6 +3,7 @@ import { Server } from "http";
 import mongoose from "mongoose";
 import app from "./app";
 import { envVars } from "./app/config/env";
+import { closeSocket, initSocket } from "./app/config/socket";
 import { seedAdmin } from "./app/utility/seedAdmin";
 import { DB_NAME } from "./constants";
 import dns from "node:dns";
@@ -58,6 +59,7 @@ const startServer = async () => {
     server = app.listen(envVars.PORT, () => {
       console.log(`${DB_NAME} application is running on port ${envVars.PORT}`);
     });
+    initSocket(server);
   } catch (error) {
     console.log(error);
     if (envVars.NODE_ENV === "test") {
@@ -68,38 +70,34 @@ const startServer = async () => {
 
 startServer();
 
+const shutdownServer = (exitCode: number) => {
+  void closeSocket().finally(() => {
+    if (server) {
+      server.close(() => {
+        process.exit(exitCode);
+      });
+    } else {
+      process.exit(exitCode);
+    }
+  });
+};
+
 process.on("unhandledRejection", (err) => {
   console.log("uncaught error detected.... server shutting down", err);
-  if (server) {
-    server.close(() => {
-      process.exit(1);
-    });
-  }
+  shutdownServer(1);
 });
 
 process.on("uncaughtException", (err) => {
   console.log("uncaught error detected.... server shutting down", err);
-  if (server) {
-    server.close(() => {
-      process.exit(1);
-    });
-  }
+  shutdownServer(1);
 });
 
 process.on("SIGTERM", () => {
   console.log("Sigterm signal received.... server shutting down");
-  if (server) {
-    server.close(() => {
-      process.exit(1);
-    });
-  }
+  shutdownServer(0);
 });
 
 process.on("SIGINT", () => {
   console.log("Sigint signal received.... server shutting down");
-  if (server) {
-    server.close(() => {
-      process.exit(1);
-    });
-  }
+  shutdownServer(0);
 });
